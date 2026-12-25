@@ -759,3 +759,80 @@ document.getElementById('diffCopy').addEventListener('click',async function(){if
 })();
 </script>
 </section>
+
+<section id="lorem-generator">
+<h2>Lorem ipsum generator</h2>
+<p>Generate placeholder Lorem ipsum text locally in your browser — nothing is uploaded. Choose paragraphs, sentences or words, set how many, then copy or download the result.</p>
+<p><label for="loremUnit">Generate</label> <select id="loremUnit"><option value="paragraphs" selected>Paragraphs</option><option value="sentences">Sentences</option><option value="words">Words</option></select> <label for="loremCount">Count</label> <input type="number" id="loremCount" min="1" max="100" step="1" value="3" style="width:80px"> <span id="loremMax" class="count"></span></p>
+<p><label><input type="checkbox" id="loremClassic" checked> Start with the classic “Lorem ipsum dolor sit amet…” opening</label></p>
+<p><label><input type="checkbox" id="loremHtml"> Wrap paragraphs in &lt;p&gt; tags (HTML output)</label></p>
+<div>
+<button type="button" id="loremGenerate">Generate Lorem ipsum</button>
+<button type="button" id="loremCopy">Copy</button>
+<button type="button" id="loremDownload">Download .txt</button>
+<button type="button" id="loremClear">Clear</button>
+</div>
+<p class="count">Characters: <span id="loremChars">0</span> Words: <span id="loremWords">0</span></p>
+<p><label for="loremOutput">Generated text</label><br><textarea id="loremOutput" rows="12" readonly placeholder="Click Generate Lorem ipsum"></textarea></p>
+<p id="loremStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="loremError" class="error" role="alert"></p>
+<script>
+(function(){
+var unit=document.getElementById('loremUnit'),count=document.getElementById('loremCount'),maxEl=document.getElementById('loremMax'),classic=document.getElementById('loremClassic'),htmlWrap=document.getElementById('loremHtml'),out=document.getElementById('loremOutput'),chars=document.getElementById('loremChars'),words=document.getElementById('loremWords'),status=document.getElementById('loremStatus'),err=document.getElementById('loremError');
+if(!unit)return;
+var WORDS='lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum perspiciatis unde omnis iste natus error voluptatem accusantium doloremque laudantium totam rem aperiam eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta explicabo nemo enim ipsam voluptatem quia voluptas aspernatur odit aut fugit consequuntur magni dolores eos ratione sequi nesciunt neque porro quisquam numquam eius modi tempora incidunt magnam quaerat'.split(' ');
+var CLASSIC='Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
+function rnd(n){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}
+function pick(){return WORDS[rnd(WORDS.length)];}
+function sentence(first){
+if(first&&classic.checked)return CLASSIC;
+var n=4+rnd(9),w=[],i;
+for(i=0;i<n;i++)w.push(pick());
+var s=w.join(' ');
+return s.charAt(0).toUpperCase()+s.slice(1)+'.';
+}
+function paragraph(first){
+var n=3+rnd(5),parts=[],i;
+for(i=0;i<n;i++)parts.push(sentence(first&&i===0));
+return parts.join(' ');
+}
+function limitFor(u){return u==='words'?1000:(u==='sentences'?200:100);}
+function updateMax(){
+var u=unit.value,m=limitFor(u);
+count.max=m;maxEl.textContent='(1–'+m+')';
+var v=parseInt(count.value,10);
+if(isFinite(v)&&v>m)count.value=m;
+if(!isFinite(v)||v<1)count.value=1;
+}
+function generate(){
+err.textContent='';status.textContent='';
+updateMax();
+var u=unit.value,n=parseInt(count.value,10),text='',i;
+if(u==='words'){
+var w=[];
+for(i=0;i<n;i++)w.push(pick());
+if(classic.checked&&n>=5){var c='lorem ipsum dolor sit amet'.split(' ');for(i=0;i<c.length&&i<n;i++)w[i]=c[i];w[0]='Lorem';}
+text=w.join(' ')+'.';
+}else if(u==='sentences'){
+var ss=[];for(i=0;i<n;i++)ss.push(sentence(i===0));
+text=ss.join(' ');
+}else{
+var ps=[];for(i=0;i<n;i++)ps.push(paragraph(i===0));
+if(htmlWrap.checked){text=ps.map(function(p){return '<p>'+p+'</p>';}).join('\n');}
+else{text=ps.join('\n\n');}
+}
+out.value=text;
+chars.textContent=text.length;
+words.textContent=text.trim()?text.replace(/<[^>]*>/g,'').trim().split(/\s+/).length:0;
+status.textContent='Generated '+n+' '+u+' locally. Nothing was uploaded.';
+}
+unit.addEventListener('change',function(){updateMax();generate();});
+count.addEventListener('change',generate);
+document.getElementById('loremGenerate').addEventListener('click',generate);
+document.getElementById('loremCopy').addEventListener('click',async function(){if(!out.value){err.textContent='Nothing to copy yet. Click Generate first.';return;}try{await navigator.clipboard.writeText(out.value);status.textContent='Generated text copied.';}catch(e){err.textContent='Copy failed: '+(e.message||String(e));}});
+document.getElementById('loremDownload').addEventListener('click',function(){if(!out.value){err.textContent='Nothing to download yet. Click Generate first.';return;}var b=new Blob([out.value],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lorem-ipsum.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);status.textContent='Download started: lorem-ipsum.txt';});
+document.getElementById('loremClear').addEventListener('click',function(){out.value='';chars.textContent='0';words.textContent='0';status.textContent='';err.textContent='';generate();});
+updateMax();generate();
+})();
+</script>
+</section>
