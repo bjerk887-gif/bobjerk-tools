@@ -979,3 +979,44 @@ updateMax();generate();
 })();
 </script>
 </section>
+
+<section id="tip-calculator">
+<h2>Tip calculator</h2>
+<p>Split a bill locally in your browser. Enter the bill amount, tip percentage and number of people — nothing is uploaded.</p>
+<label for="tipBill">Bill amount</label>
+<input id="tipBill" type="number" min="0" step="any" value="100">
+<label for="tipPercent">Tip (%)</label>
+<input id="tipPercent" type="number" min="0" step="any" value="15">
+<label for="tipPeople">Number of people</label>
+<input id="tipPeople" type="number" min="1" step="1" value="2">
+<p><button id="tipCalc" type="button">Calculate tip</button> <button id="tipClear" type="button">Clear</button></p>
+<p>Tip amount: <span id="tipTip">15.00</span></p>
+<p>Total (bill + tip): <span id="tipTotal">115.00</span></p>
+<p>Tip per person: <span id="tipPerTip">7.50</span></p>
+<p>Total per person: <span id="tipPerTotal">57.50</span></p>
+<p id="tipError" class="error" role="alert"></p>
+<p id="tipStatus" class="ok" role="status" aria-live="polite"></p>
+<script>
+(function(){
+var bill=document.getElementById('tipBill'),pct=document.getElementById('tipPercent'),people=document.getElementById('tipPeople');
+var tipEl=document.getElementById('tipTip'),totEl=document.getElementById('tipTotal'),perTipEl=document.getElementById('tipPerTip'),perTotEl=document.getElementById('tipPerTotal');
+var err=document.getElementById('tipError'),status=document.getElementById('tipStatus');
+if(!bill||!pct||!people)return;
+function money(n){return n.toFixed(2);}
+function calc(){
+err.textContent='';status.textContent='';
+var b=parseFloat(bill.value),p=parseFloat(pct.value),n=parseInt(people.value,10);
+if(!isFinite(b)||b<0){err.textContent='Enter a bill amount of 0 or more.';return;}
+if(!isFinite(p)||p<0){err.textContent='Enter a tip percentage of 0 or more.';return;}
+if(!isFinite(n)||n<1){err.textContent='Number of people must be at least 1.';return;}
+var tip=b*p/100,total=b+tip;
+tipEl.textContent=money(tip);totEl.textContent=money(total);perTipEl.textContent=money(tip/n);perTotEl.textContent=money(total/n);
+status.textContent='Calculated locally. Nothing was uploaded.';
+}
+[bill,pct,people].forEach(function(el){el.addEventListener('input',calc);el.addEventListener('change',calc);});
+document.getElementById('tipCalc').addEventListener('click',calc);
+document.getElementById('tipClear').addEventListener('click',function(){bill.value='';pct.value='15';people.value='1';tipEl.textContent='0.00';totEl.textContent='0.00';perTipEl.textContent='0.00';perTotEl.textContent='0.00';err.textContent='';status.textContent='Cleared.';bill.focus();});
+calc();
+})();
+</script>
+</section>
