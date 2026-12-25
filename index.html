@@ -639,3 +639,41 @@ unitTo.addEventListener('change',convertUnit);
 unitValue.addEventListener('input',convertUnit);
 fillUnits();
 </script>
+
+<section id="percentage-calculator">
+<h2>Percentage calculator</h2>
+<p>Calculate percentages locally in your browser - nothing is uploaded.</p>
+<p><label for="pctOfPercent">What is</label> <input type="number" id="pctOfPercent" step="any" value="20"> % of <label for="pctOfValue">value</label> <input type="number" id="pctOfValue" step="any" value="200"> = <strong id="pctOfResult">40</strong></p>
+<p><label for="pctIsValue">Value</label> <input type="number" id="pctIsValue" step="any" value="50"> is what % of <label for="pctIsTotal">total</label> <input type="number" id="pctIsTotal" step="any" value="200">? = <strong id="pctIsResult">25%</strong></p>
+<p>Change from <label for="pctFrom">old value</label> <input type="number" id="pctFrom" step="any" value="100"> to <label for="pctTo">new value</label> <input type="number" id="pctTo" step="any" value="125"> = <strong id="pctChangeResult">+25%</strong></p>
+<p><label for="pctAdjBase">Value</label> <input type="number" id="pctAdjBase" step="any" value="100"> plus/minus <label for="pctAdjPercent">percent</label> <input type="number" id="pctAdjPercent" step="any" value="15"> % : plus = <strong id="pctPlusResult">115</strong>, minus = <strong id="pctMinusResult">85</strong></p>
+<div><button type="button" id="pctClear">Clear</button></div>
+<p id="pctStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="pctError" class="error" role="alert"></p>
+<script>
+(function(){
+var ids=['pctOfPercent','pctOfValue','pctIsValue','pctIsTotal','pctFrom','pctTo','pctAdjBase','pctAdjPercent'];
+function num(id){var v=parseFloat(document.getElementById(id).value);return isFinite(v)?v:NaN;}
+function fmt(n){if(!isFinite(n))return '-';return String(Math.round(n*1000000)/1000000);}
+function calc(){
+var err=document.getElementById('pctError'),status=document.getElementById('pctStatus');err.textContent='';status.textContent='';
+var p=num('pctOfPercent'),v=num('pctOfValue');
+document.getElementById('pctOfResult').textContent=isFinite(p)&&isFinite(v)?fmt(p/100*v):'-';
+var a=num('pctIsValue'),b=num('pctIsTotal');
+if(isFinite(a)&&isFinite(b)&&b===0){document.getElementById('pctIsResult').textContent='-';err.textContent='Total cannot be zero for "is what % of".';}
+else{document.getElementById('pctIsResult').textContent=isFinite(a)&&isFinite(b)?fmt(a/b*100)+'%':'-';}
+var from=num('pctFrom'),to=num('pctTo');
+if(isFinite(from)&&isFinite(to)&&from===0){document.getElementById('pctChangeResult').textContent='-';err.textContent='Old value cannot be zero for percentage change.';}
+else if(isFinite(from)&&isFinite(to)){var ch=(to-from)/Math.abs(from)*100;document.getElementById('pctChangeResult').textContent=(ch>0?'+':'')+fmt(ch)+'%';}
+else{document.getElementById('pctChangeResult').textContent='-';}
+var base=num('pctAdjBase'),adj=num('pctAdjPercent');
+document.getElementById('pctPlusResult').textContent=isFinite(base)&&isFinite(adj)?fmt(base*(1+adj/100)):'-';
+document.getElementById('pctMinusResult').textContent=isFinite(base)&&isFinite(adj)?fmt(base*(1-adj/100)):'-';
+if(!err.textContent)status.textContent='Percentage calculated locally. Nothing was uploaded.';
+}
+ids.forEach(function(id){document.getElementById(id).addEventListener('input',calc);});
+document.getElementById('pctClear').addEventListener('click',function(){ids.forEach(function(id){document.getElementById(id).value='';});calc();document.getElementById('pctStatus').textContent='Cleared.';});
+calc();
+})();
+</script>
+</section>
