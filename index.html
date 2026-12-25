@@ -605,3 +605,37 @@ catch(e){error.textContent='Copy failed: '+(e.message||String(e));}
 })();
 </script>
 </section>
+
+<h2>Unit converter</h2>
+<p>Convert length, weight, volume and temperature locally in your browser — nothing is uploaded.</p>
+<label for="unitValue">Value</label>
+<input type="number" id="unitValue" step="any" value="1">
+<label for="unitCategory">Category</label>
+<select id="unitCategory">
+<option value="length">Length</option>
+<option value="weight">Weight</option>
+<option value="volume">Volume</option>
+<option value="temperature">Temperature</option>
+</select>
+<label for="unitFrom">From</label>
+<select id="unitFrom"></select>
+<label for="unitTo">To</label>
+<select id="unitTo"></select>
+<p class="count" id="unitResult" role="status" aria-live="polite"></p>
+<script>
+const unitSets={
+length:{mm:0.001,cm:0.01,m:1,km:1000,in:0.0254,ft:0.3048,yd:0.9144,mi:1609.344},
+weight:{g:0.001,kg:1,t:1000,oz:0.028349523125,lb:0.45359237},
+volume:{ml:0.001,l:1,tsp:0.00492892159,tbsp:0.0147867648,cup:0.236588236,pt:0.473176473,gal:3.785411784},
+temperature:{C:1,F:1,K:1}
+};
+const unitLabels={mm:'millimetres (mm)',cm:'centimetres (cm)',m:'metres (m)',km:'kilometres (km)',in:'inches (in)',ft:'feet (ft)',yd:'yards (yd)',mi:'miles (mi)',g:'grams (g)',kg:'kilograms (kg)',t:'tonnes (t)',oz:'ounces (oz)',lb:'pounds (lb)',ml:'millilitres (ml)',l:'litres (l)',tsp:'teaspoons (tsp)',tbsp:'tablespoons (tbsp)',cup:'cups',pt:'pints (pt)',gal:'US gallons (gal)',C:'Celsius (°C)',F:'Fahrenheit (°F)',K:'Kelvin (K)'};
+const unitValue=document.getElementById('unitValue'),unitCategory=document.getElementById('unitCategory'),unitFrom=document.getElementById('unitFrom'),unitTo=document.getElementById('unitTo'),unitResult=document.getElementById('unitResult');
+function fillUnits(){const keys=Object.keys(unitSets[unitCategory.value]);unitFrom.innerHTML='';unitTo.innerHTML='';keys.forEach(k=>{const a=document.createElement('option');a.value=k;a.textContent=unitLabels[k]||k;const b=a.cloneNode(true);unitFrom.appendChild(a);unitTo.appendChild(b);});if(keys.length>1){unitTo.selectedIndex=1;}convertUnit();}
+function convertUnit(){const v=parseFloat(unitValue.value);if(!isFinite(v)){unitResult.textContent='Enter a number to convert.';return;}let out;if(unitCategory.value==='temperature'){let c=unitFrom.value==='C'?v:unitFrom.value==='F'?(v-32)*5/9:v-273.15;out=unitTo.value==='C'?c:unitTo.value==='F'?c*9/5+32:c+273.15;}else{const s=unitSets[unitCategory.value];out=v*s[unitFrom.value]/s[unitTo.value];}const fmt=n=>{let r=Math.round(n*1e10)/1e10;return String(r);};unitResult.textContent=fmt(v)+' '+(unitLabels[unitFrom.value]||unitFrom.value)+' = '+fmt(out)+' '+(unitLabels[unitTo.value]||unitTo.value);}
+unitCategory.addEventListener('change',fillUnits);
+unitFrom.addEventListener('change',convertUnit);
+unitTo.addEventListener('change',convertUnit);
+unitValue.addEventListener('input',convertUnit);
+fillUnits();
+</script>
