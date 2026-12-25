@@ -3158,3 +3158,71 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>Running key cipher</h2>
+<p>Encrypt or decrypt text with a running key cipher using a long passage as the key, like a Vigenere cipher whose key never repeats. Each letter of the text is shifted by the next letter of the running key text (A=0 to Z=25), and the key advances only on letters. Example: with the default running key text starting "It is a truth...", HELLO encrypts to PXTDO, and decrypting PXTDO returns HELLO.</p>
+<label for="runningKeyText">Text</label>
+<textarea id="runningKeyText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="runningKeyPassage">Running key text (a long passage, letters A-Z)</label>
+<textarea id="runningKeyPassage">It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.</textarea>
+<div>
+<button id="encodeRunningKey" type="button">Encode</button>
+<button id="decodeRunningKey" type="button">Decode</button>
+<button id="copyRunningKey" type="button">Copy result</button>
+<button id="useRunningKeyResult" type="button">Use result</button>
+<button id="clearRunningKey" type="button">Clear</button>
+</div>
+<label for="runningKeyOut">Result</label>
+<textarea id="runningKeyOut" readonly placeholder="Result will appear here"></textarea>
+<p id="runningKeyError"></p>
+<p id="runningKeyStatus"></p>
+<p>Characters: <span id="runningKeyChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('runningKeyText');
+var keyInput=document.getElementById('runningKeyPassage');
+var out=document.getElementById('runningKeyOut');
+var status=document.getElementById('runningKeyStatus');
+var err=document.getElementById('runningKeyError');
+var chars=document.getElementById('runningKeyChars');
+function letters(s){return (s||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function transform(text,enc,key){
+var ki=0;
+var res='';
+for(var i=0;i<text.length;i++){
+var ch=text.charAt(i);
+var up=ch.toUpperCase();
+if(up<'A'||up>'Z'){res+=ch;continue;}
+if(ki>=key.length){return null;}
+var k=key.charAt(ki);ki++;
+var p=up.charCodeAt(0)-65;
+var kv=k.charCodeAt(0)-65;
+var c;
+if(enc){c=(p+kv)%26;}
+else{c=(p-kv+26)%26;}
+var outCh=String.fromCharCode(c+65);
+res+=(ch===up.toLowerCase()&&ch!==up)?outCh.toLowerCase():outCh;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var key=letters(keyInput.value);
+if(!key){err.textContent='Type a running key passage using letters A-Z.';out.value='';keyInput.focus();return;}
+var result=transform(input.value,enc,key);
+if(result===null){err.textContent='The running key passage is shorter than the text. Use a longer passage.';out.value='';return;}
+out.value=result;
+if(enc){status.textContent='Encoded with Running key cipher.';}
+else{status.textContent='Decoded with Running key cipher.';}
+}
+document.getElementById('encodeRunningKey').addEventListener('click',function(){run(true);});
+document.getElementById('decodeRunningKey').addEventListener('click',function(){run(false);});
+document.getElementById('copyRunningKey').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied.';});
+document.getElementById('useRunningKeyResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;});
+document.getElementById('clearRunningKey').addEventListener('click',function(){input.value='';out.value='';chars.textContent='0';err.textContent='';status.textContent='';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
