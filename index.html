@@ -60,6 +60,55 @@
 <input type="range" id="pwLength" min="4" max="64" step="1" value="16" aria-label="Password length">
 <label for="pwLengthNumber">Exact length</label>
 <input type="number" id="pwLengthNumber" min="4" max="64" step="1" value="16">
+
+<h2>Timestamp converter</h2>
+<p>Convert a Unix timestamp (seconds or milliseconds) to a date, or convert a date to a Unix timestamp. It runs entirely in your browser \u2014 nothing is uploaded.</p>
+<label for="tsInput">Unix timestamp (seconds or milliseconds)</label>
+<input type="text" id="tsInput" inputmode="numeric" placeholder="e.g. 1766705700 or 1766705700000" style="width:100%;font-size:16px;padding:6px;margin:6px 0">
+<div>
+<button type="button" id="convertTs">Convert timestamp</button>
+<button type="button" id="useNowTs">Use current time</button>
+<button type="button" id="clearTs">Clear</button>
+</div>
+<p id="tsResult" class="count"></p>
+<p id="tsStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="tsError" class="error" role="alert"></p>
+<label for="tsDateInput">Date and time (local)</label>
+<input type="datetime-local" id="tsDateInput" style="width:100%;font-size:16px;padding:6px;margin:6px 0">
+<div><button type="button" id="convertDateTs">Convert date to timestamp</button></div>
+<p id="tsDateResult" class="count"></p>
+<p class="count">Current Unix time (seconds): <span id="tsNowValue">0</span></p>
+<script>
+(function(){
+var tsInput=document.getElementById('tsInput'),tsResult=document.getElementById('tsResult'),tsStatus=document.getElementById('tsStatus'),tsError=document.getElementById('tsError'),tsDateInput=document.getElementById('tsDateInput'),tsDateResult=document.getElementById('tsDateResult'),tsNowValue=document.getElementById('tsNowValue');
+function fail(msg){tsError.textContent=msg;tsStatus.textContent='';}
+function ok(msg){tsStatus.textContent=msg;tsError.textContent='';}
+function showDate(ms,label){var d=new Date(ms);tsResult.textContent=label+' UTC: '+d.toISOString()+' | Local: '+d.toLocaleString()+' | Seconds: '+Math.floor(ms/1000)+' | Milliseconds: '+ms;}
+function convertTs(){
+var raw=tsInput.value.trim();
+if(!raw){fail('Enter a Unix timestamp first.');tsResult.textContent='';return;}
+if(!/^-?\d+$/.test(raw)){fail('That is not a valid timestamp. Enter whole seconds or milliseconds, e.g. 1766705700.');tsResult.textContent='';return;}
+var n=Number(raw);
+var ms=Math.abs(n)<100000000000?n*1000:n;
+if(isNaN(new Date(ms).getTime())){fail('That timestamp is out of range.');tsResult.textContent='';return;}
+showDate(ms,'Converted date:');
+ok('Timestamp converted. Values with fewer than 12 digits are treated as seconds; larger values as milliseconds.');
+}
+document.getElementById('convertTs').addEventListener('click',convertTs);
+tsInput.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();convertTs();}});
+document.getElementById('useNowTs').addEventListener('click',function(){var now=Date.now();tsInput.value=String(Math.floor(now/1000));showDate(now,'Current time:');ok('Filled with the current Unix time in seconds.');});
+document.getElementById('clearTs').addEventListener('click',function(){tsInput.value='';tsDateInput.value='';tsResult.textContent='';tsDateResult.textContent='';tsError.textContent='';tsStatus.textContent='';tsInput.focus();});
+document.getElementById('convertDateTs').addEventListener('click',function(){
+if(!tsDateInput.value){fail('Choose a date and time first.');tsDateResult.textContent='';return;}
+var d=new Date(tsDateInput.value);
+if(isNaN(d.getTime())){fail('That date and time is not valid.');tsDateResult.textContent='';return;}
+tsDateResult.textContent='Unix timestamp: '+Math.floor(d.getTime()/1000)+' seconds | '+d.getTime()+' milliseconds | ISO: '+d.toISOString();
+ok('Date converted to a Unix timestamp.');
+});
+function tick(){tsNowValue.textContent=String(Math.floor(Date.now()/1000));}
+tick();setInterval(tick,1000);
+})();
+</script>
 <label><input type="checkbox" id="pwUpper" checked> Uppercase letters (A–Z)</label>
 <label><input type="checkbox" id="pwLower" checked> Lowercase letters (a–z)</label>
 <label><input type="checkbox" id="pwNumbers" checked> Numbers (0–9)</label>
