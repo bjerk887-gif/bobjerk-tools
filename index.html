@@ -3371,3 +3371,68 @@ keyInput.addEventListener('input',function(){err.textContent='';status.textConte
 })();
 </script>
 </section>
+
+<section>
+<h2>Porta cipher</h2>
+<p>Encrypt or decrypt text with the Porta cipher. The keyword letters work in pairs (A/B, C/D, E/F and so on), so there are 13 alphabets, and the cipher is reciprocal: encoding and decoding use the same operation, so the same button action reverses it. Example: HELLO with key KEY gives ZTXQM.</p>
+<label for="portaText">Text</label>
+<textarea id="portaText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="portaKey">Key (letters)</label>
+<input id="portaKey" type="text" value="KEY" placeholder="e.g. KEY">
+<div>
+<button id="encodePorta" type="button">Encode</button>
+<button id="decodePorta" type="button">Decode</button>
+<button id="copyPorta" type="button">Copy result</button>
+<button id="usePortaResult" type="button">Use result</button>
+<button id="clearPorta" type="button">Clear</button>
+</div>
+<label for="portaOut">Result</label>
+<textarea id="portaOut" readonly placeholder="Result will appear here"></textarea>
+<p id="portaError"></p>
+<p id="portaStatus"></p>
+<p>Characters: <span id="portaChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('portaText');
+var keyInput=document.getElementById('portaKey');
+var out=document.getElementById('portaOut');
+var status=document.getElementById('portaStatus');
+var err=document.getElementById('portaError');
+var chars=document.getElementById('portaChars');
+function cleanKey(){return (keyInput.value||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function transform(text,key){
+var ki=0,res='';
+for(var i=0;i<text.length;i++){
+var ch=text.charAt(i);
+var up=ch.toUpperCase();
+if(up<'A'||up>'Z'){res+=ch;continue;}
+var k=Math.floor((key.charAt(ki%key.length).charCodeAt(0)-65)/2);ki++;
+var p=up.charCodeAt(0)-65;
+var c;
+if(p<13){c=13+((p+k)%13);}
+else{c=((p-13-k)%13+13)%13;}
+var outCh=String.fromCharCode(c+65);
+res+=(ch===up.toLowerCase()&&ch!==up)?outCh.toLowerCase():outCh;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var key=cleanKey();
+if(!key){err.textContent='Type a key using letters A-Z.';out.value='';keyInput.focus();return;}
+keyInput.value=key;
+out.value=transform(input.value,key);
+if(enc){status.textContent='Encoded with Porta cipher, key '+key+'.';}
+else{status.textContent='Decoded with Porta cipher, key '+key+'.';}
+}
+document.getElementById('encodePorta').addEventListener('click',function(){run(true);});
+document.getElementById('decodePorta').addEventListener('click',function(){run(false);});
+document.getElementById('copyPorta').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Encode or decode some text first, then copy the result.';return;}out.select();document.execCommand('copy');status.textContent='Copied Porta cipher result to clipboard.';});
+document.getElementById('usePortaResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Encode or decode some text first, then use the result.';return;}input.value=out.value;chars.textContent=input.value.length;});
+document.getElementById('clearPorta').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';keyInput.value='KEY';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+keyInput.addEventListener('input',function(){err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
