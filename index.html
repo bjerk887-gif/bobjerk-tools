@@ -2826,3 +2826,55 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>A1Z26 Cipher</h2>
+<p>Convert letters to numbers (A=1 to Z=26) and back. Example: HELLO becomes 8-5-12-12-15.</p>
+<label for="a1zText">Text or numbers</label>
+<textarea id="a1zText" placeholder="Type HELLO or 8-5-12-12-15"></textarea>
+<div>
+<button id="encodeA1z" type="button">Encode to numbers</button>
+<button id="decodeA1z" type="button">Decode to letters</button>
+<button id="copyA1z" type="button">Copy result</button>
+<button id="useA1zResult" type="button">Use result</button>
+<button id="clearA1z" type="button">Clear</button>
+</div>
+<label for="a1zOut">Result</label>
+<textarea id="a1zOut" readonly placeholder="Result will appear here"></textarea>
+<p id="a1zError"></p>
+<p id="a1zStatus"></p>
+<p>Characters: <span id="a1zChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('a1zText');
+var out=document.getElementById('a1zOut');
+var status=document.getElementById('a1zStatus');
+var err=document.getElementById('a1zError');
+var chars=document.getElementById('a1zChars');
+function encode(text){
+var words=text.toUpperCase().trim().split(/\s+/);
+var bad=[];
+var enc=words.map(function(w){var codes=[];for(var i=0;i<w.length;i++){var c=w.charCodeAt(i);if(c>=65&&c<=90){codes.push(c-64);}else{bad.push(w[i]);}}return codes.join('-');});
+return {value:enc.join(' / '),bad:bad};
+}
+function decode(text){
+var tokens=text.trim().split(/[\s\-\/]+/).filter(function(t){return t.length>0;});
+var bad=[];var letters=[];
+tokens.forEach(function(t){var n=parseInt(t,10);if(/^\d+$/.test(t)&&n>=1&&n<=26){letters.push(String.fromCharCode(64+n));}else{bad.push(t);}});
+return {value:letters.join(''),bad:bad};
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+if(enc){var r=encode(input.value);if(r.bad.length){err.textContent='Only letters A-Z can be encoded. Skipped: '+r.bad.join(' ');}out.value=r.value;status.textContent='Encoded with A1Z26 (A=1, Z=26).';}
+else{var r2=decode(input.value);if(r2.bad.length){err.textContent='Numbers must be 1-26. Skipped: '+r2.bad.join(' ');}out.value=r2.value;status.textContent='Decoded with A1Z26 (A=1, Z=26).';}
+}
+document.getElementById('encodeA1z').addEventListener('click',function(){run(true);});
+document.getElementById('decodeA1z').addEventListener('click',function(){run(false);});
+document.getElementById('copyA1z').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied result.';});
+document.getElementById('useA1zResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result moved to input.';input.focus();});
+document.getElementById('clearA1z').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
