@@ -3093,3 +3093,68 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2 id="autokey">Autokey</h2>
+<p>Autokey is a polyalphabetic cipher that uses a primer keyword followed by the plaintext itself as the key stream. To encode, each letter is shifted forward by the corresponding key-stream letter (primer first, then the plaintext letters). To decode, the primer starts the key stream and each recovered plaintext letter extends it. Non-letters are kept unchanged. Example: with key KEY, HELLO encodes to RIJSS.</p>
+<label for="autokeyText">Text</label>
+<textarea id="autokeyText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="autokeyKey">Key</label>
+<input id="autokeyKey" value="KEY">
+<div>
+<button id="encodeAutokey" type="button">Encode</button>
+<button id="decodeAutokey" type="button">Decode</button>
+<button id="copyAutokey" type="button">Copy result</button>
+<button id="useAutokeyResult" type="button">Use result</button>
+<button id="clearAutokey" type="button">Clear</button>
+</div>
+<label for="autokeyOut">Result</label>
+<textarea id="autokeyOut" readonly placeholder="Result will appear here"></textarea>
+<p id="autokeyError"></p>
+<p id="autokeyStatus"></p>
+<p>Characters: <span id="autokeyChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('autokeyText');
+var keyInput=document.getElementById('autokeyKey');
+var out=document.getElementById('autokeyOut');
+var status=document.getElementById('autokeyStatus');
+var err=document.getElementById('autokeyError');
+var chars=document.getElementById('autokeyChars');
+function letters(s){return (s||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function transform(text,enc,primer){
+var stream=primer;
+var res='';
+for(var i=0;i<text.length;i++){
+var ch=text.charAt(i);
+var up=ch.toUpperCase();
+if(up<'A'||up>'Z'){res+=ch;continue;}
+var k=stream.charAt(0);stream=stream.slice(1);
+var p=up.charCodeAt(0)-65;
+var kv=k.charCodeAt(0)-65;
+var c;
+if(enc){c=(p+kv)%26;stream+=up;}
+else{c=(p-kv+26)%26;stream+=String.fromCharCode(c+65);}
+var outCh=String.fromCharCode(c+65);
+res+=(ch===up.toLowerCase()&&ch!==up)?outCh.toLowerCase():outCh;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var primer=letters(keyInput.value);
+if(!primer){err.textContent='Type a key using letters A-Z.';out.value='';keyInput.focus();return;}
+out.value=transform(input.value,enc,primer);
+if(enc){status.textContent='Encoded with Autokey, key '+primer+'.';}
+else{status.textContent='Decoded with Autokey, key '+primer+'.';}
+}
+document.getElementById('encodeAutokey').addEventListener('click',function(){run(true);});
+document.getElementById('decodeAutokey').addEventListener('click',function(){run(false);});
+document.getElementById('copyAutokey').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Result copied.';});
+document.getElementById('useAutokeyResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result moved to the text box.';});
+document.getElementById('clearAutokey').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
