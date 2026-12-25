@@ -3226,3 +3226,86 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>Gromark cipher</h2>
+<p>Encrypt or decrypt text with the Gromark cipher, a Gronsfeld cipher with a mixed alphabet and a running numeric key. The keyword makes a cipher alphabet (its unique letters first, then the rest of A-Z), and a 5-digit primer generates the running key: each new digit is the sum of the first two digits of the current five, dropping any ten. Example: with the default keyword GROMARK and primer 54321, HELLO encrypts to IDLJN, and decrypting IDLJN returns HELLO.</p>
+<label for="gromarkText">Text</label>
+<textarea id="gromarkText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="gromarkKeyword">Keyword (letters A-Z)</label>
+<input id="gromarkKeyword" type="text" value="GROMARK">
+<label for="gromarkPrimer">Primer (exactly 5 digits)</label>
+<input id="gromarkPrimer" type="text" value="54321">
+<div>
+<button id="encodeGromark" type="button">Encode</button>
+<button id="decodeGromark" type="button">Decode</button>
+<button id="copyGromark" type="button">Copy result</button>
+<button id="useGromarkResult" type="button">Use result</button>
+<button id="clearGromark" type="button">Clear</button>
+</div>
+<label for="gromarkOut">Result</label>
+<textarea id="gromarkOut" readonly placeholder="Result will appear here"></textarea>
+<p id="gromarkError"></p>
+<p id="gromarkStatus"></p>
+<p>Characters: <span id="gromarkChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('gromarkText');
+var keywordInput=document.getElementById('gromarkKeyword');
+var primerInput=document.getElementById('gromarkPrimer');
+var out=document.getElementById('gromarkOut');
+var status=document.getElementById('gromarkStatus');
+var err=document.getElementById('gromarkError');
+var chars=document.getElementById('gromarkChars');
+function letters(s){return (s||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function cipherAlphabet(keyword){
+var seen={},alpha='';
+for(var i=0;i<keyword.length;i++){var ch=keyword.charAt(i);if(!seen[ch]){seen[ch]=1;alpha+=ch;}}
+for(var n=0;n<26;n++){var c=String.fromCharCode(n+65);if(!seen[c]){alpha+=c;}}
+return alpha;
+}
+function runningDigits(primer,count){
+var digits=[],i;
+for(i=0;i<primer.length;i++){digits.push(parseInt(primer.charAt(i),10));}
+while(digits.length<count){digits.push((digits[digits.length-5]+digits[digits.length-4])%10);}
+return digits;
+}
+function transform(text,enc,alpha,digits){
+var di=0,res='';
+for(var i=0;i<text.length;i++){
+var ch=text.charAt(i);
+var up=ch.toUpperCase();
+if(up<'A'||up>'Z'){res+=ch;continue;}
+var d=digits[di];di++;
+var idx;
+if(enc){idx=(up.charCodeAt(0)-65+d)%26;}
+else{idx=(alpha.indexOf(up)-d+26)%26;}
+var outCh=enc?alpha.charAt(idx):String.fromCharCode(idx+65);
+res+=(ch===up.toLowerCase()&&ch!==up)?outCh.toLowerCase():outCh;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var keyword=letters(keywordInput.value);
+if(!keyword){err.textContent='Type a keyword using letters A-Z.';out.value='';keywordInput.focus();return;}
+var primer=(primerInput.value||'').trim();
+if(!/^\d{5}$/.test(primer)){err.textContent='Type a primer of exactly 5 digits.';out.value='';primerInput.focus();return;}
+var alpha=cipherAlphabet(keyword);
+var count=letters(input.value).length;
+var digits=runningDigits(primer,count);
+var result=transform(input.value,enc,alpha,digits);
+out.value=result;
+if(enc){status.textContent='Encoded with Gromark cipher.';}
+else{status.textContent='Decoded with Gromark cipher.';}
+}
+document.getElementById('encodeGromark').addEventListener('click',function(){run(true);});
+document.getElementById('decodeGromark').addEventListener('click',function(){run(false);});
+document.getElementById('copyGromark').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Result copied.';});
+document.getElementById('useGromarkResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result copied into the text box.';});
+document.getElementById('clearGromark').addEventListener('click',function(){input.value='';out.value='';chars.textContent='0';err.textContent='';status.textContent='';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
