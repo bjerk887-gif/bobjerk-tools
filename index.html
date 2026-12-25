@@ -2209,3 +2209,77 @@ update();
 </section>
 </body>
 </html>
+
+<section id="rail-fence">
+<h2>Rail Fence cipher</h2>
+<p>Encrypt and decrypt text locally in your browser with a Rail Fence (zigzag) transposition. The text is written across a chosen number of rails in a zigzag, then read rail by rail. Nothing is sent to a server. All characters are kept exactly as typed, so decrypting an encrypted result restores the original text.</p>
+<label for="railText">Text</label>
+<textarea id="railText" placeholder="Type or paste text here"></textarea>
+<label for="railRails">Number of rails</label>
+<input id="railRails" type="number" min="2" step="1" value="3">
+<button id="railEncrypt" type="button">Encrypt</button>
+<button id="railDecrypt" type="button">Decrypt</button>
+<button id="copyRail" type="button">Copy result</button>
+<button id="useRailResult" type="button">Use result as input</button>
+<button id="clearRail" type="button">Clear</button>
+<label for="railOut">Result</label>
+<textarea id="railOut" readonly placeholder="Result will appear here"></textarea>
+<p id="railError"></p>
+<p id="railStatus"></p>
+<p>Characters:<span id="railChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('railText');
+var railsEl=document.getElementById('railRails');
+var out=document.getElementById('railOut');
+var status=document.getElementById('railStatus');
+var err=document.getElementById('railError');
+var chars=document.getElementById('railChars');
+function pattern(rails,len){
+var p=[],rail=0,dir=1;
+for(var i=0;i<len;i++){
+p.push(rail);
+if(rails===1){continue;}
+rail+=dir;
+if(rail===rails-1||rail===0){dir=-dir;}
+}
+return p;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}
+var rails=parseInt(railsEl.value,10);
+if(isNaN(rails)||rails<2){err.textContent='Number of rails must be a whole number of 2 or more.';out.value='';return;}
+var text=input.value;
+var p=pattern(rails,text.length);
+var res='';
+if(enc){
+var buckets=[];
+for(var r=0;r<rails;r++){buckets.push('');}
+for(var i=0;i<text.length;i++){buckets[p[i]]+=text.charAt(i);}
+for(var b=0;b<rails;b++){res+=buckets[b];}
+}else{
+var counts=[];
+for(var r2=0;r2<rails;r2++){counts.push(0);}
+for(var j=0;j<text.length;j++){counts[p[j]]++;}
+var railsText=[];var pos=0;
+for(var c=0;c<rails;c++){railsText.push(text.substr(pos,counts[c]));pos+=counts[c];}
+var ptr=[];
+for(var q=0;q<rails;q++){ptr.push(0);}
+for(var k=0;k<text.length;k++){var rr=p[k];res+=railsText[rr].charAt(ptr[rr]);ptr[rr]++;}
+}
+out.value=res;
+status.textContent=(enc?'Encrypted':'Decrypted')+' locally in your browser with '+rails+' rails.';
+}
+function update(){chars.textContent=input.value.length;}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+railsEl.addEventListener('input',function(){err.textContent='';status.textContent='';});
+document.getElementById('railEncrypt').addEventListener('click',function(){run(true);});
+document.getElementById('railDecrypt').addEventListener('click',function(){run(false);});
+document.getElementById('copyRail').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Copied to clipboard.';},function(){status.textContent='Selected the result so you can copy it.';});}else{document.execCommand('copy');status.textContent='Copied to clipboard.';}});
+document.getElementById('useRailResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();status.textContent='Result moved into the text box.';});
+document.getElementById('clearRail').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
