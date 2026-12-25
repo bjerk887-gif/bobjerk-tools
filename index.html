@@ -3309,3 +3309,65 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>Gronsfeld cipher</h2>
+<p>Encrypt or decrypt text with the Gronsfeld cipher, a Vigenere variant that uses a numeric key (digits 0-9) instead of letters. Each letter is shifted forward by the next key digit (repeating), for example HELLO with key 12345 encrypts to IGOPT (H+1=I, E+2=G, L+3=O, L+4=P, O+5=T), and decrypting IGOPT with the same key returns HELLO. Case is preserved; spaces, punctuation and other non-letters are left unchanged and do not advance the key.</p>
+<label for="gronsfeldText">Text</label>
+<textarea id="gronsfeldText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="gronsfeldKey">Numeric key (digits 0-9)</label>
+<input id="gronsfeldKey" type="text" inputmode="numeric" value="12345" placeholder="e.g. 12345">
+<div>
+<button id="encodeGronsfeld" type="button">Encode</button>
+<button id="decodeGronsfeld" type="button">Decode</button>
+<button id="copyGronsfeld" type="button">Copy result</button>
+<button id="useGronsfeldResult" type="button">Use result</button>
+<button id="clearGronsfeld" type="button">Clear</button>
+</div>
+<label for="gronsfeldOut">Result</label>
+<textarea id="gronsfeldOut" readonly placeholder="Result will appear here"></textarea>
+<p id="gronsfeldError"></p>
+<p id="gronsfeldStatus"></p>
+<p>Characters: <span id="gronsfeldChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('gronsfeldText');
+var keyInput=document.getElementById('gronsfeldKey');
+var out=document.getElementById('gronsfeldOut');
+var status=document.getElementById('gronsfeldStatus');
+var err=document.getElementById('gronsfeldError');
+var chars=document.getElementById('gronsfeldChars');
+function digits(){return (keyInput.value||'').replace(/[^0-9]/g,'');}
+function transform(text,enc,key){
+var ki=0,res='';
+for(var i=0;i<text.length;i++){
+var ch=text.charAt(i);
+var up=ch.toUpperCase();
+if(up<'A'||up>'Z'){res+=ch;continue;}
+var d=parseInt(key.charAt(ki%key.length),10);ki++;
+var p=up.charCodeAt(0)-65;
+var c=enc?(p+d)%26:(p-d+26)%26;
+var outCh=String.fromCharCode(c+65);
+res+=(ch===up.toLowerCase()&&ch!==up)?outCh.toLowerCase():outCh;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var key=digits();
+if(!key){err.textContent='Type a numeric key using digits 0-9.';out.value='';keyInput.focus();return;}
+out.value=transform(input.value,enc,key);
+if(enc){status.textContent='Encoded with Gronsfeld cipher, key '+key+'.';}
+else{status.textContent='Decoded with Gronsfeld cipher, key '+key+'.';}
+}
+document.getElementById('encodeGronsfeld').addEventListener('click',function(){run(true);});
+document.getElementById('decodeGronsfeld').addEventListener('click',function(){run(false);});
+document.getElementById('copyGronsfeld').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Encode or decode some text first, then copy the result.';return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Result copied.';},function(e){err.textContent='Copy failed: '+(e.message||String(e));});}else{out.select();document.execCommand('copy');status.textContent='Result copied.';}});
+document.getElementById('useGronsfeldResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(out.value){input.value=out.value;chars.textContent=input.value.length;}});
+document.getElementById('clearGronsfeld').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';keyInput.value='12345';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+keyInput.addEventListener('input',function(){err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
