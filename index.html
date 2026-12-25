@@ -2007,5 +2007,63 @@ update();
 })();
 </script>
 </section>
+
+<section>
+<h2>Beaufort cipher</h2>
+<p>Encrypt or decrypt text with the Beaufort cipher using a keyword key: C = (K &minus; P) mod 26. Applying it again with the same key returns the original text, so Encrypt and Decrypt use the same operation. Case is preserved and numbers and punctuation are left unchanged (and do not advance the key). It runs entirely in your browser &mdash; nothing is uploaded.</p>
+<label for="beaufortText">Text</label>
+<textarea id="beaufortText" placeholder="Type or paste text here, e.g. Hello, World!"></textarea>
+<label for="beaufortKey">Keyword key (letters A-Z):</label>
+<input id="beaufortKey" type="text" value="KEY">
+<button id="beaufortEncrypt" type="button">Encrypt</button>
+<button id="beaufortDecrypt" type="button">Decrypt</button>
+<button id="copyBeaufort" type="button">Copy result</button>
+<button id="useBeaufortResult" type="button">Use result as input</button>
+<button id="clearBeaufort" type="button">Clear</button>
+<label for="beaufortOut">Result</label>
+<textarea id="beaufortOut" readonly placeholder="Result will appear here"></textarea>
+<p id="beaufortError"></p>
+<p id="beaufortStatus"></p>
+<p>Characters: <span id="beaufortChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('beaufortText');
+var keyEl=document.getElementById('beaufortKey');
+var out=document.getElementById('beaufortOut');
+var status=document.getElementById('beaufortStatus');
+var err=document.getElementById('beaufortError');
+var chars=document.getElementById('beaufortChars');
+function cleanKey(s){return s.toUpperCase().replace(/[^A-Z]/g,'');}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}
+var key=cleanKey(keyEl.value);
+if(!key){err.textContent='Enter a keyword key using letters A-Z.';out.value='';return;}
+var res='';var ki=0;
+for(var i=0;i<input.value.length;i++){
+var ch=input.value[i];
+var isUpper=ch>='A'&&ch<='Z';
+var isLower=ch>='a'&&ch<='z';
+if(!isUpper&&!isLower){res+=ch;continue;}
+var p=(isUpper?ch:ch.toUpperCase()).charCodeAt(0)-65;
+var k=key.charCodeAt(ki%key.length)-65;ki++;
+var v=((k-p)%26+26)%26;
+res+=String.fromCharCode((isUpper?65:97)+v);
+}
+out.value=res;
+status.textContent=(enc?'Encrypted':'Decrypted')+' locally in your browser. The Beaufort cipher is reciprocal: applying it again with the same key returns the original text.';
+}
+function update(){chars.textContent=input.value.length;}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+keyEl.addEventListener('input',function(){err.textContent='';status.textContent='';});
+document.getElementById('beaufortEncrypt').addEventListener('click',function(){run(true);});
+document.getElementById('beaufortDecrypt').addEventListener('click',function(){run(false);});
+document.getElementById('copyBeaufort').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied locally.';});
+document.getElementById('useBeaufortResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();status.textContent='Result copied into the text box.';});
+document.getElementById('clearBeaufort').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
 </body>
 </html>
