@@ -1844,3 +1844,37 @@ update();
 })();
 </script>
 </section>
+
+<section>
+<h2>Atbash cipher</h2>
+<p>Encode or decode text with the Atbash cipher. Each letter is replaced by its mirror in the alphabet (A becomes Z, B becomes Y, and so on), so applying it twice returns the original text. Case is preserved and numbers and punctuation are unchanged. Everything runs locally in your browser - nothing is uploaded.</p>
+<textarea id="atbashText" placeholder="Type or paste text here, e.g. Hello, World!"></textarea>
+<div>
+<button type="button" id="atbashConvert">Convert (Atbash)</button>
+<button type="button" id="copyAtbash">Copy result</button>
+<button type="button" id="useAtbashResult">Use result as input</button>
+<button type="button" id="clearAtbash">Clear</button>
+</div>
+<textarea id="atbashOut" readonly placeholder="Result will appear here"></textarea>
+<p class="count">Characters: <span id="atbashChars">0</span></p>
+<p id="atbashStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="atbashError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('atbashText');
+var out=document.getElementById('atbashOut');
+var status=document.getElementById('atbashStatus');
+var err=document.getElementById('atbashError');
+var chars=document.getElementById('atbashChars');
+function atbash(s){return s.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97;return String.fromCharCode(b+25-(c.charCodeAt(0)-b));});}
+function update(){chars.textContent=input.value.length;}
+function convert(){err.textContent='';status.textContent='';if(!input.value){err.textContent='Type or paste some text first, then convert.';out.value='';return;}out.value=atbash(input.value);status.textContent='Converted with Atbash. Nothing was uploaded.';}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';if(input.value){out.value=atbash(input.value);}else{out.value='';}});
+document.getElementById('atbashConvert').addEventListener('click',convert);
+document.getElementById('copyAtbash').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(document.execCommand&&document.execCommand('copy')){status.textContent='Copied result.';}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Copied result.';},function(){err.textContent='Copy failed. Select the result and copy it manually.';});}else{err.textContent='Copy is not available here. Select the result and copy it manually.';}});
+document.getElementById('useAtbashResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();out.value=atbash(input.value);status.textContent='Result moved to input and converted back. Nothing was uploaded.';input.focus();});
+document.getElementById('clearAtbash').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
