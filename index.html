@@ -2520,3 +2520,53 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section id="four-square">
+<h2>Four-square cipher</h2>
+<p>Digraph cipher using two 5 by 5 squares built from two keys (25 letters, J merged into I). Plaintext is cleaned to A-Z, split into pairs, and padded with X if it has an odd length, so decrypting may show that trailing X. Everything runs locally in your browser.</p>
+<p>Example with the default keys below (first square key FOURSQUARE, second square key CIPHER): HELLO is padded to HELLOX and encrypts to NUSVOL. Decrypting NUSVOL returns HELLOX.</p>
+<label for="fsText">Text</label>
+<textarea id="fsText" placeholder="Type text to encrypt, or ciphertext to decrypt, e.g. HELLO"></textarea>
+<label for="fsKey1">First square key</label>
+<input id="fsKey1" type="text" value="FOURSQUARE">
+<label for="fsKey2">Second square key</label>
+<input id="fsKey2" type="text" value="CIPHER">
+<button id="encryptFourSquare" type="button">Encrypt</button>
+<button id="decryptFourSquare" type="button">Decrypt</button>
+<button id="copyFourSquare" type="button">Copy result</button>
+<button id="useFourSquareResult" type="button">Use result as input</button>
+<button id="clearFourSquare" type="button">Clear</button>
+<label for="fsOut">Result</label>
+<textarea id="fsOut" readonly placeholder="Result will appear here"></textarea>
+<pre id="fsSquares"></pre>
+<p id="fsError"></p>
+<p id="fsStatus"></p>
+<p>Characters: <span id="fsChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('fsText');
+var key1=document.getElementById('fsKey1');
+var key2=document.getElementById('fsKey2');
+var out=document.getElementById('fsOut');
+var status=document.getElementById('fsStatus');
+var err=document.getElementById('fsError');
+var chars=document.getElementById('fsChars');
+var squaresEl=document.getElementById('fsSquares');
+function clean(text){return text.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');}
+function makeSquare(key){var alpha='ABCDEFGHIKLMNOPQRSTUVWXYZ';var src=clean(key)+alpha;var seen={};var sq='';for(var i=0;i<src.length;i++){var c=src.charAt(i);if(!seen[c]){seen[c]=true;sq+=c;}}return sq;}
+function pos(sq,ch){var idx=sq.indexOf(ch);return[Math.floor(idx/5),idx%5];}
+function rows(sq){var r=[];for(var i=0;i<5;i++){r.push(sq.slice(i*5,i*5+5).split('').join(' '));}return r.join('\n');}
+function squares(){var a=makeSquare(key1.value);var b=makeSquare(key2.value);squaresEl.textContent='First square:\n'+rows(a)+'\nSecond square:\n'+rows(b);return[a,b];}
+function run(enc){err.textContent='';status.textContent='';if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}var sqs=squares();var A=sqs[0];var B=sqs[1];var s=clean(input.value);if(!s){err.textContent='No letters A-Z in the text.';out.value='';return;}var result='';var padded=false;if(enc){if(s.length%2===1){s+='X';padded=true;}for(var i=0;i<s.length;i+=2){var p1=pos(A,s.charAt(i));var p2=pos(B,s.charAt(i+1));result+=B.charAt(p1[0]*5+p2[1])+A.charAt(p2[0]*5+p1[1]);}}else{if(s.length%2===1){err.textContent='Ciphertext must have an even number of letters.';out.value='';return;}for(var j=0;j<s.length;j+=2){var c1=pos(B,s.charAt(j));var c2=pos(A,s.charAt(j+1));result+=A.charAt(c1[0]*5+c2[1])+B.charAt(c2[0]*5+c1[1]);}}out.value=result;status.textContent=enc?(padded?'Encrypted (padded with X to make pairs).':'Encrypted.'):'Decrypted.';}
+document.getElementById('encryptFourSquare').addEventListener('click',function(){run(true);});
+document.getElementById('decryptFourSquare').addEventListener('click',function(){run(false);});
+document.getElementById('copyFourSquare').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied.';});
+document.getElementById('useFourSquareResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result moved to input.';input.focus();});
+document.getElementById('clearFourSquare').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';squares();input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+key1.addEventListener('input',function(){squares();});
+key2.addEventListener('input',function(){squares();});
+squares();
+})();
+</script>
+</section>
