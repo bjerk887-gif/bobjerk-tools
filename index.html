@@ -1413,3 +1413,104 @@ input.addEventListener('input',function(){charsEl.textContent=input.value.length
 })();
 </script>
 </section>
+
+<section id="csv-json">
+<h2>CSV to JSON</h2>
+<p>Convert a CSV file or pasted CSV text into JSON right in your browser. Files are read locally and are never uploaded.</p>
+<p><label for="csvFile">CSV file (optional)</label><br><input type="file" id="csvFile" accept=".csv,text/csv"></p>
+<p><label for="csvText">CSV text</label><br><textarea id="csvText" rows="8" cols="70" placeholder="name,age,city&#10;Ada,36,London"></textarea></p>
+<p><label for="csvDelimiter">Delimiter</label> <select id="csvDelimiter"><option value="auto">Auto-detect</option><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="\t">Tab</option><option value="|">Pipe (|)</option></select> <label><input type="checkbox" id="csvHeaders" checked> First row is headers</label> <label for="csvIndent">Indent</label> <select id="csvIndent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="0">Compact</option></select></p>
+<p><button type="button" id="csvConvert">Convert to JSON</button> <button type="button" id="csvSample">Load sample</button> <button type="button" id="csvClear">Clear</button></p>
+<p id="csvError" role="alert"></p>
+<p id="csvStatus" role="status"></p>
+<p><label for="csvOutput">JSON output</label><br><textarea id="csvOutput" rows="10" cols="70" readonly placeholder="JSON will appear here"></textarea></p>
+<p><button type="button" id="csvCopy">Copy JSON</button> <button type="button" id="csvDownload">Download JSON</button></p>
+<script>
+(function(){
+var textEl=document.getElementById('csvText');
+var fileEl=document.getElementById('csvFile');
+var delimEl=document.getElementById('csvDelimiter');
+var headersEl=document.getElementById('csvHeaders');
+var indentEl=document.getElementById('csvIndent');
+var output=document.getElementById('csvOutput');
+var err=document.getElementById('csvError');
+var status=document.getElementById('csvStatus');
+if(!textEl||!output)return;
+function detectDelim(text){
+var first=text.split(/\r\n|\n|\r/)[0]||'';
+var candidates=[',',';','\t','|'],best=',',bestCount=-1;
+candidates.forEach(function(c){var n=0,inQ=false;for(var i=0;i<first.length;i++){var ch=first[i];if(ch==='"'){if(inQ&&first[i+1]==='"')i++;else inQ=!inQ;}else if(!inQ&&ch===c)n++;}if(n>bestCount){bestCount=n;best=c;}});
+return best;
+}
+function parseCSV(text,delim){
+var rows=[],row=[],field='',inQ=false,i,ch;
+for(i=0;i<text.length;i++){
+ch=text[i];
+if(inQ){
+if(ch==='"'){if(text[i+1]==='"'){field+='"';i++;}else inQ=false;}
+else field+=ch;
+}else if(ch==='"'&&field===''){inQ=true;}
+else if(ch===delim){row.push(field);field='';}
+else if(ch==='\r'){
+if(text[i+1]==='\n')i++;
+row.push(field);rows.push(row);row=[];field='';
+}else if(ch==='\n'){row.push(field);rows.push(row);row=[];field='';}
+else field+=ch;
+}
+if(inQ)throw new Error('Unclosed quoted field in CSV.');
+if(field!==''||row.length){row.push(field);rows.push(row);}
+return rows.filter(function(r){return!(r.length===1&&r[0]==='');});
+}
+function convert(){
+err.textContent='';status.textContent='';
+var text=textEl.value;
+if(!text.trim()){err.textContent='Choose a CSV file or paste CSV text first, then convert.';output.value='';return;}
+var delim=delimEl.value==='auto'?detectDelim(text):delimEl.value;
+var rows;
+try{rows=parseCSV(text,delim);}catch(e){err.textContent=e.message;output.value='';return;}
+if(!rows.length){err.textContent='No rows were found in that CSV.';output.value='';return;}
+var data;
+if(headersEl.checked){
+var headers=rows[0].map(function(h,i){var name=String(h).trim();return name||('column'+(i+1));});
+var seen={};
+headers=headers.map(function(h,i){if(seen[h]){seen[h]++;return h+'_'+seen[h];}seen[h]=0;return h;});
+data=rows.slice(1).map(function(r){var obj={};headers.forEach(function(h,i){obj[h]=i<r.length?r[i]:'';});if(r.length>headers.length){for(var j=headers.length;j<r.length;j++)obj['column'+(j+1)]=r[j];}return obj;});
+}else{data=rows;}
+var indent=Number(indentEl.value);
+output.value=indent>0?JSON.stringify(data,null,indent):JSON.stringify(data);
+status.textContent='Converted '+data.length+' record(s) using delimiter '+(delim==='\t'?'tab':delim)+'. Nothing was uploaded.';
+}
+document.getElementById('csvConvert').addEventListener('click',convert);
+document.getElementById('csvSample').addEventListener('click',function(){
+textEl.value='name,age,city\nAda,36,London\nGrace,85,"New York, NY"';
+convert();
+});
+document.getElementById('csvClear').addEventListener('click',function(){
+textEl.value='';output.value='';err.textContent='';status.textContent='';fileEl.value='';
+});
+fileEl.addEventListener('change',function(){
+var f=fileEl.files&&fileEl.files[0];
+if(!f)return;
+var reader=new FileReader();
+reader.onload=function(){textEl.value=String(reader.result||'');convert();};
+reader.onerror=function(){err.textContent='Could not read that file. Try pasting the CSV text instead.';};
+reader.readAsText(f);
+});
+document.getElementById('csvCopy').addEventListener('click',function(){
+if(!output.value){err.textContent='Convert some CSV first, then copy the JSON.';return;}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(output.value).then(function(){status.textContent='JSON copied.';},function(){err.textContent='Copy failed. Select the JSON text and copy it manually.';});}
+else{err.textContent='Copy is not available in this browser. Select the JSON text and copy it manually.';}
+});
+document.getElementById('csvDownload').addEventListener('click',function(){
+if(!output.value){err.textContent='Convert some CSV first, then download the JSON.';return;}
+var blob=new Blob([output.value],{type:'application/json'});
+var url=URL.createObjectURL(blob);
+var a=document.createElement('a');
+a.href=url;a.download='converted.json';document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(url);},1000);
+status.textContent='Downloaded converted.json.';
+});
+})();
+</script>
+</section>
+<script>document.querySelectorAll('#csvDelimiter option').forEach(function(o){if(o.value==='\\t')o.value='\t';});</script>
