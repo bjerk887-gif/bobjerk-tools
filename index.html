@@ -1878,3 +1878,46 @@ update();
 })();
 </script>
 </section>
+
+<section>
+<h2>Vigenère cipher</h2>
+<p>Encrypt or decrypt text with a Vigenère cipher using a keyword key. Each letter is shifted by the next key letter (A = 0, B = 1, and so on), repeating the key as needed. Case is preserved, and numbers, punctuation and spaces are left unchanged and do not advance the key. It runs entirely in your browser — nothing is uploaded or saved. Tip: HELLO with key KEY encrypts to RIJVS, and ATTACKATDAWN with key LEMON encrypts to LXFOPVEFRNHR.</p>
+<textarea id="vigText" placeholder="Type or paste text here, e.g. Hello, World!"></textarea>
+<div>
+<label for="vigKey">Keyword key (letters A-Z):</label>
+<input id="vigKey" type="text" value="KEY" placeholder="e.g. KEY">
+</div>
+<div>
+<button type="button" id="vigEncrypt">Encrypt</button>
+<button type="button" id="vigDecrypt">Decrypt</button>
+<button type="button" id="copyVig">Copy result</button>
+<button type="button" id="useVigResult">Use result as input</button>
+<button type="button" id="clearVig">Clear</button>
+</div>
+<textarea id="vigOut" readonly placeholder="Result will appear here"></textarea>
+<p class="count">Characters: <span id="vigChars">0</span></p>
+<p id="vigStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="vigError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('vigText');
+var keyEl=document.getElementById('vigKey');
+var out=document.getElementById('vigOut');
+var status=document.getElementById('vigStatus');
+var err=document.getElementById('vigError');
+var chars=document.getElementById('vigChars');
+function cleanKey(){return keyEl.value.replace(/[^a-zA-Z]/g,'').toUpperCase();}
+function vig(s,dir){var key=cleanKey();var idx=0;return s.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97;var shift=key.charCodeAt(idx%key.length)-65;idx++;var v=(c.charCodeAt(0)-b+dir*shift)%26;if(v<0)v+=26;return String.fromCharCode(b+v);});}
+function update(){chars.textContent=input.value.length;}
+function run(dir){err.textContent='';status.textContent='';if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}if(!cleanKey()){err.textContent='Enter a keyword key using letters A-Z only (for example KEY).';out.value='';return;}out.value=vig(input.value,dir);status.textContent=(dir>0?'Encrypted':'Decrypted')+' with key '+cleanKey()+'.';}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';if(input.value&&cleanKey()){out.value=vig(input.value,1);}else{out.value='';}});
+keyEl.addEventListener('input',function(){err.textContent='';status.textContent='';if(input.value&&cleanKey()){out.value=vig(input.value,1);}else{out.value='';}});
+document.getElementById('vigEncrypt').addEventListener('click',function(){run(1);});
+document.getElementById('vigDecrypt').addEventListener('click',function(){run(-1);});
+document.getElementById('copyVig').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Result copied.';});
+document.getElementById('useVigResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();status.textContent='Result moved to the input box.';input.focus();});
+document.getElementById('clearVig').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
