@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bobjerk tools</title>
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{margin:4px 4px 12px 0;padding:8px 12px;font-size:15px;cursor:pointer}.error{color:#b00020;font-weight:700}.ok{color:#137333;font-weight:700}</style>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{margin:4px 4px 4px 0;padding:8px 12px;font-size:15px;cursor:pointer}.error{color:#b00020;font-weight:700}.ok{color:#146c2e;font-weight:700}</style>
 </head>
 <body>
 <h1>bobjerk tools</h1>
@@ -32,6 +32,17 @@
 </div>
 <p id="jsonStatus" class="ok" role="status" aria-live="polite"></p>
 <p id="jsonError" class="error" role="alert"></p>
+<h2>URL encoder / decoder</h2>
+<p>Paste text or a URL, then encode or decode it. It runs entirely in your browser — nothing is uploaded.</p>
+<textarea id="urlText" placeholder="Type or paste text or URL here, e.g. https://example.com/?q=hello world"></textarea>
+<div>
+<button type="button" id="encodeUrl">Encode URL</button>
+<button type="button" id="decodeUrl">Decode URL</button>
+<button type="button" id="clearUrl">Clear</button>
+</div>
+<p class="count">Characters: <span id="urlChars">0</span></p>
+<p id="urlStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="urlError" class="error" role="alert"></p>
 <script>
 const t=document.getElementById('text');const w=document.getElementById('words');const c=document.getElementById('chars');
 function update(){const v=t.value.trim();w.textContent=v?v.split(/\s+/).length:0;c.textContent=t.value.length;}
@@ -39,18 +50,28 @@ t.addEventListener('input',update);update();
 const ct=document.getElementById('caseText');const cc=document.getElementById('caseChars');
 function updateCaseCount(){cc.textContent=ct.value.length;}
 ct.addEventListener('input',updateCaseCount);updateCaseCount();
-document.getElementById('toUpper').addEventListener('click',function(){ct.value=ct.value.toUpperCase();updateCaseCount();ct.focus();});
-document.getElementById('toLower').addEventListener('click',function(){ct.value=ct.value.toLowerCase();updateCaseCount();ct.focus();});
-document.getElementById('toTitle').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^|\s)\w/g,function(m){return m.toUpperCase();});updateCaseCount();ct.focus();});
-document.getElementById('toSentence').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^\s*|[.!?]\s+)\w/g,function(m){return m.toUpperCase();});updateCaseCount();ct.focus();});
+document.getElementById('toUpper').addEventListener('click',function(){ct.value=ct.value.toUpperCase();updateCaseCount();});
+document.getElementById('toLower').addEventListener('click',function(){ct.value=ct.value.toLowerCase();updateCaseCount();});
+document.getElementById('toTitle').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^|\s)(\S)/g,function(m,p1,p2){return p1+p2.toUpperCase();});updateCaseCount();});
+document.getElementById('toSentence').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s*[a-z])/g,function(m){return m.toUpperCase();});updateCaseCount();});
 const jt=document.getElementById('jsonText');const js=document.getElementById('jsonStatus');const je=document.getElementById('jsonError');
 function showJsonError(msg){je.textContent=msg;js.textContent='';}
-function showJsonOk(){je.textContent='';js.textContent='Valid JSON \u00b7 '+jt.value.length+' characters';}
+function showJsonOk(){je.textContent='';js.textContent='Valid JSON · '+jt.value.length+' characters';}
 function parseJson(){if(!jt.value.trim()){showJsonError('Please paste some JSON first.');jt.focus();return null;}try{return JSON.parse(jt.value);}catch(e){showJsonError('Invalid JSON: '+e.message);return null;}}
-document.getElementById('formatJson').addEventListener('click',function(){const p=parseJson();if(p===null&&jt.value.trim())return;if(p===null)return;jt.value=JSON.stringify(p,null,2);showJsonOk();jt.focus();});
-document.getElementById('minifyJson').addEventListener('click',function(){const p=parseJson();if(p===null)return;jt.value=JSON.stringify(p);showJsonOk();jt.focus();});
+document.getElementById('formatJson').addEventListener('click',function(){const p=parseJson();if(p===null)return;jt.value=JSON.stringify(p,null,2);showJsonOk();});
+document.getElementById('minifyJson').addEventListener('click',function(){const p=parseJson();if(p===null)return;jt.value=JSON.stringify(p);showJsonOk();});
 document.getElementById('clearJson').addEventListener('click',function(){jt.value='';js.textContent='';je.textContent='';jt.focus();});
-jt.addEventListener('input',function(){if(!jt.value.trim()){js.textContent='';je.textContent='';return;}try{JSON.parse(jt.value);showJsonOk();}catch(e){showJsonError('Invalid JSON: '+e.message);}});
+jt.addEventListener('input',function(){if(!jt.value.trim()){js.textContent='';je.textContent='';return;}try{JSON.parse(jt.value);showJsonOk();}catch(e){je.textContent='Invalid JSON: '+e.message;js.textContent='';}});
+const ut=document.getElementById('urlText');const us=document.getElementById('urlStatus');const ue=document.getElementById('urlError');const uc=document.getElementById('urlChars');
+function updateUrlCount(){uc.textContent=ut.value.length;}
+function showUrlError(msg){ue.textContent=msg;us.textContent='';}
+function showUrlOk(msg){ue.textContent='';us.textContent=msg;}
+function checkUrlEmpty(){if(!ut.value.trim()){showUrlError('Please paste some text first.');ut.focus();return true;}return false;}
+document.getElementById('encodeUrl').addEventListener('click',function(){if(checkUrlEmpty())return;try{ut.value=encodeURIComponent(ut.value);updateUrlCount();showUrlOk('Encoded · '+ut.value.length+' characters');}catch(e){showUrlError('Could not encode: '+e.message);}});
+document.getElementById('decodeUrl').addEventListener('click',function(){if(checkUrlEmpty())return;try{ut.value=decodeURIComponent(ut.value);updateUrlCount();showUrlOk('Decoded · '+ut.value.length+' characters');}catch(e){showUrlError('Invalid URL encoding: '+e.message);}});
+document.getElementById('clearUrl').addEventListener('click',function(){ut.value='';us.textContent='';ue.textContent='';updateUrlCount();ut.focus();});
+ut.addEventListener('input',function(){updateUrlCount();us.textContent='';ue.textContent='';});
+updateUrlCount();
 </script>
 </body>
 </html>
