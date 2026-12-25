@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bobjerk tools</title>
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{margin:4px 4px 4px 0;padding:8px 12px;font-size:15px;cursor:pointer}.error{color:#b00020;font-weight:700}.ok{color:#146c2e;font-weight:700}</style>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{margin:4px 4px 4px 0;padding:8px 14px;font-size:15px;cursor:pointer}.error{color:#b00020}.ok{color:#137333}</style>
 </head>
 <body>
 <h1>bobjerk tools</h1>
@@ -43,6 +43,17 @@
 <p class="count">Characters: <span id="urlChars">0</span></p>
 <p id="urlStatus" class="ok" role="status" aria-live="polite"></p>
 <p id="urlError" class="error" role="alert"></p>
+<h2>Base64 encoder / decoder</h2>
+<p>Paste text to encode, or Base64 to decode. It runs entirely in your browser — nothing is uploaded.</p>
+<textarea id="b64Text" placeholder="Type or paste text here, e.g. hello bobjerk"></textarea>
+<div>
+<button type="button" id="encodeB64">Encode Base64</button>
+<button type="button" id="decodeB64">Decode Base64</button>
+<button type="button" id="clearB64">Clear</button>
+</div>
+<p class="count">Characters: <span id="b64Chars">0</span></p>
+<p id="b64Status" class="ok" role="status" aria-live="polite"></p>
+<p id="b64Error" class="error" role="alert"></p>
 <script>
 const t=document.getElementById('text');const w=document.getElementById('words');const c=document.getElementById('chars');
 function update(){const v=t.value.trim();w.textContent=v?v.split(/\s+/).length:0;c.textContent=t.value.length;}
@@ -72,6 +83,16 @@ document.getElementById('decodeUrl').addEventListener('click',function(){if(chec
 document.getElementById('clearUrl').addEventListener('click',function(){ut.value='';us.textContent='';ue.textContent='';updateUrlCount();ut.focus();});
 ut.addEventListener('input',function(){updateUrlCount();us.textContent='';ue.textContent='';});
 updateUrlCount();
+const bt=document.getElementById('b64Text');const bs=document.getElementById('b64Status');const be=document.getElementById('b64Error');const bc=document.getElementById('b64Chars');
+function updateB64Count(){bc.textContent=bt.value.length;}
+function showB64Error(msg){be.textContent=msg;bs.textContent='';}
+function showB64Ok(msg){be.textContent='';bs.textContent=msg;}
+function checkB64Empty(){if(!bt.value.trim()){showB64Error('Please paste some text first.');bt.focus();return true;}return false;}
+document.getElementById('encodeB64').addEventListener('click',function(){if(checkB64Empty())return;try{const bytes=new TextEncoder().encode(bt.value);let bin='';bytes.forEach(function(x){bin+=String.fromCharCode(x);});bt.value=btoa(bin);updateB64Count();showB64Ok('Encoded · '+bt.value.length+' characters');}catch(e){showB64Error('Could not encode to Base64: '+e.message);}});
+document.getElementById('decodeB64').addEventListener('click',function(){if(checkB64Empty())return;try{const clean=bt.value.replace(/\s+/g,'');const bin=atob(clean);const bytes=Uint8Array.from(bin,function(ch){return ch.charCodeAt(0);});bt.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);updateB64Count();showB64Ok('Decoded · '+bt.value.length+' characters');}catch(e){showB64Error('Invalid Base64: '+e.message);}});
+document.getElementById('clearB64').addEventListener('click',function(){bt.value='';bs.textContent='';be.textContent='';updateB64Count();bt.focus();});
+bt.addEventListener('input',function(){updateB64Count();bs.textContent='';be.textContent='';});
+updateB64Count();
 </script>
 </body>
 </html>
