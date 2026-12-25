@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bobjerk tools</title>
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{margin:4px 4px 4px 0;padding:8px 14px;font-size:15px;cursor:pointer}.error{color:#b00020}.ok{color:#137333}</style>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{font-size:15px;padding:7px 12px;margin:4px 4px 4px 0;cursor:pointer}.ok{color:#067d17}.error{color:#b00020}label{display:block;margin:8px 0}input[type=text]{width:100%;font-size:16px;padding:10px;box-sizing:border-box}#pwOutput{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f6f6f6}</style>
 </head>
 <body>
 <h1>bobjerk tools</h1>
@@ -54,6 +54,26 @@
 <p class="count">Characters: <span id="b64Chars">0</span></p>
 <p id="b64Status" class="ok" role="status" aria-live="polite"></p>
 <p id="b64Error" class="error" role="alert"></p>
+<h2>Password generator</h2>
+<p>Generate a strong password locally in your browser. Nothing is saved, stored or uploaded — close this tab to clear it.</p>
+<label for="pwLength">Length: <span id="pwLengthValue">16</span> characters</label>
+<input type="range" id="pwLength" min="4" max="64" step="1" value="16" aria-label="Password length">
+<label for="pwLengthNumber">Exact length</label>
+<input type="number" id="pwLengthNumber" min="4" max="64" step="1" value="16">
+<label><input type="checkbox" id="pwUpper" checked> Uppercase letters (A–Z)</label>
+<label><input type="checkbox" id="pwLower" checked> Lowercase letters (a–z)</label>
+<label><input type="checkbox" id="pwNumbers" checked> Numbers (0–9)</label>
+<label><input type="checkbox" id="pwSymbols" checked> Symbols (!@#$%^&amp;*)</label>
+<div>
+<button type="button" id="generatePw">Generate password</button>
+<button type="button" id="copyPw">Copy password</button>
+<button type="button" id="clearPw">Clear</button>
+</div>
+<label for="pwOutput">Generated password</label>
+<input type="text" id="pwOutput" readonly placeholder="Click Generate password" autocomplete="off">
+<p id="pwStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="pwError" class="error" role="alert"></p>
+<p class="count">Strength: <span id="pwStrength">—</span></p>
 <script>
 const t=document.getElementById('text');const w=document.getElementById('words');const c=document.getElementById('chars');
 function update(){const v=t.value.trim();w.textContent=v?v.split(/\s+/).length:0;c.textContent=t.value.length;}
@@ -63,36 +83,37 @@ function updateCaseCount(){cc.textContent=ct.value.length;}
 ct.addEventListener('input',updateCaseCount);updateCaseCount();
 document.getElementById('toUpper').addEventListener('click',function(){ct.value=ct.value.toUpperCase();updateCaseCount();});
 document.getElementById('toLower').addEventListener('click',function(){ct.value=ct.value.toLowerCase();updateCaseCount();});
-document.getElementById('toTitle').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^|\s)(\S)/g,function(m,p1,p2){return p1+p2.toUpperCase();});updateCaseCount();});
-document.getElementById('toSentence').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s*[a-z])/g,function(m){return m.toUpperCase();});updateCaseCount();});
+document.getElementById('toTitle').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^|\s)(\S)/g,function(m,s,ch){return s+ch.toUpperCase();});updateCaseCount();});
+document.getElementById('toSentence').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g,function(m){return m.toUpperCase();});updateCaseCount();});
 const jt=document.getElementById('jsonText');const js=document.getElementById('jsonStatus');const je=document.getElementById('jsonError');
-function showJsonError(msg){je.textContent=msg;js.textContent='';}
-function showJsonOk(){je.textContent='';js.textContent='Valid JSON · '+jt.value.length+' characters';}
-function parseJson(){if(!jt.value.trim()){showJsonError('Please paste some JSON first.');jt.focus();return null;}try{return JSON.parse(jt.value);}catch(e){showJsonError('Invalid JSON: '+e.message);return null;}}
-document.getElementById('formatJson').addEventListener('click',function(){const p=parseJson();if(p===null)return;jt.value=JSON.stringify(p,null,2);showJsonOk();});
-document.getElementById('minifyJson').addEventListener('click',function(){const p=parseJson();if(p===null)return;jt.value=JSON.stringify(p);showJsonOk();});
+document.getElementById('formatJson').addEventListener('click',function(){js.textContent='';je.textContent='';try{jt.value=JSON.stringify(JSON.parse(jt.value),null,2);js.textContent='Formatted.';}catch(e){je.textContent='Invalid JSON: '+e.message;}});
+document.getElementById('minifyJson').addEventListener('click',function(){js.textContent='';je.textContent='';try{jt.value=JSON.stringify(JSON.parse(jt.value));js.textContent='Minified.';}catch(e){je.textContent='Invalid JSON: '+e.message;}});
 document.getElementById('clearJson').addEventListener('click',function(){jt.value='';js.textContent='';je.textContent='';jt.focus();});
-jt.addEventListener('input',function(){if(!jt.value.trim()){js.textContent='';je.textContent='';return;}try{JSON.parse(jt.value);showJsonOk();}catch(e){je.textContent='Invalid JSON: '+e.message;js.textContent='';}});
-const ut=document.getElementById('urlText');const us=document.getElementById('urlStatus');const ue=document.getElementById('urlError');const uc=document.getElementById('urlChars');
+const ut=document.getElementById('urlText');const uc=document.getElementById('urlChars');const us=document.getElementById('urlStatus');const ue=document.getElementById('urlError');
 function updateUrlCount(){uc.textContent=ut.value.length;}
-function showUrlError(msg){ue.textContent=msg;us.textContent='';}
-function showUrlOk(msg){ue.textContent='';us.textContent=msg;}
-function checkUrlEmpty(){if(!ut.value.trim()){showUrlError('Please paste some text first.');ut.focus();return true;}return false;}
-document.getElementById('encodeUrl').addEventListener('click',function(){if(checkUrlEmpty())return;try{ut.value=encodeURIComponent(ut.value);updateUrlCount();showUrlOk('Encoded · '+ut.value.length+' characters');}catch(e){showUrlError('Could not encode: '+e.message);}});
-document.getElementById('decodeUrl').addEventListener('click',function(){if(checkUrlEmpty())return;try{ut.value=decodeURIComponent(ut.value);updateUrlCount();showUrlOk('Decoded · '+ut.value.length+' characters');}catch(e){showUrlError('Invalid URL encoding: '+e.message);}});
+ut.addEventListener('input',updateUrlCount);updateUrlCount();
+document.getElementById('encodeUrl').addEventListener('click',function(){us.textContent='';ue.textContent='';try{ut.value=encodeURIComponent(ut.value);us.textContent='Encoded.';}catch(e){ue.textContent='Could not encode: '+e.message;}updateUrlCount();});
+document.getElementById('decodeUrl').addEventListener('click',function(){us.textContent='';ue.textContent='';try{ut.value=decodeURIComponent(ut.value);us.textContent='Decoded.';}catch(e){ue.textContent='Could not decode — is it valid percent-encoding?';}updateUrlCount();});
 document.getElementById('clearUrl').addEventListener('click',function(){ut.value='';us.textContent='';ue.textContent='';updateUrlCount();ut.focus();});
-ut.addEventListener('input',function(){updateUrlCount();us.textContent='';ue.textContent='';});
-updateUrlCount();
-const bt=document.getElementById('b64Text');const bs=document.getElementById('b64Status');const be=document.getElementById('b64Error');const bc=document.getElementById('b64Chars');
+const bt=document.getElementById('b64Text');const bc=document.getElementById('b64Chars');const bs=document.getElementById('b64Status');const be=document.getElementById('b64Error');
 function updateB64Count(){bc.textContent=bt.value.length;}
-function showB64Error(msg){be.textContent=msg;bs.textContent='';}
-function showB64Ok(msg){be.textContent='';bs.textContent=msg;}
-function checkB64Empty(){if(!bt.value.trim()){showB64Error('Please paste some text first.');bt.focus();return true;}return false;}
-document.getElementById('encodeB64').addEventListener('click',function(){if(checkB64Empty())return;try{const bytes=new TextEncoder().encode(bt.value);let bin='';bytes.forEach(function(x){bin+=String.fromCharCode(x);});bt.value=btoa(bin);updateB64Count();showB64Ok('Encoded · '+bt.value.length+' characters');}catch(e){showB64Error('Could not encode to Base64: '+e.message);}});
-document.getElementById('decodeB64').addEventListener('click',function(){if(checkB64Empty())return;try{const clean=bt.value.replace(/\s+/g,'');const bin=atob(clean);const bytes=Uint8Array.from(bin,function(ch){return ch.charCodeAt(0);});bt.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);updateB64Count();showB64Ok('Decoded · '+bt.value.length+' characters');}catch(e){showB64Error('Invalid Base64: '+e.message);}});
+bt.addEventListener('input',updateB64Count);updateB64Count();
+function encodeB64Text(s){return btoa(String.fromCharCode.apply(null,new Uint8Array(new TextEncoder().encode(s))));}
+function decodeB64Text(s){const bin=atob(s.replace(/\s/g,''));const bytes=Uint8Array.from(bin,function(ch){return ch.charCodeAt(0);});return new TextDecoder().decode(bytes);}
+document.getElementById('encodeB64').addEventListener('click',function(){bs.textContent='';be.textContent='';try{bt.value=encodeB64Text(bt.value);bs.textContent='Encoded.';}catch(e){be.textContent='Could not encode: '+e.message;}updateB64Count();});
+document.getElementById('decodeB64').addEventListener('click',function(){bs.textContent='';be.textContent='';try{bt.value=decodeB64Text(bt.value);bs.textContent='Decoded.';}catch(e){be.textContent='Invalid Base64 input.';}updateB64Count();});
 document.getElementById('clearB64').addEventListener('click',function(){bt.value='';bs.textContent='';be.textContent='';updateB64Count();bt.focus();});
-bt.addEventListener('input',function(){updateB64Count();bs.textContent='';be.textContent='';});
-updateB64Count();
+const pwLength=document.getElementById('pwLength');const pwLengthNumber=document.getElementById('pwLengthNumber');const pwLengthValue=document.getElementById('pwLengthValue');const pwOutput=document.getElementById('pwOutput');const pwStatus=document.getElementById('pwStatus');const pwError=document.getElementById('pwError');const pwStrength=document.getElementById('pwStrength');
+function clampPwLength(v){v=parseInt(v,10);if(isNaN(v))v=16;return Math.min(64,Math.max(4,v));}
+function syncPwLength(v){const n=clampPwLength(v);pwLength.value=n;pwLengthNumber.value=n;pwLengthValue.textContent=n;}
+pwLength.addEventListener('input',function(){syncPwLength(pwLength.value);});
+pwLengthNumber.addEventListener('input',function(){syncPwLength(pwLengthNumber.value);});
+function secureRandomInt(max){const limit=Math.floor(4294967296/max)*max;const arr=new Uint32Array(1);let x;do{crypto.getRandomValues(arr);x=arr[0];}while(x>=limit);return x%max;}
+function generatePassword(){pwStatus.textContent='';pwError.textContent='';const sets=[];if(document.getElementById('pwUpper').checked)sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');if(document.getElementById('pwLower').checked)sets.push('abcdefghijklmnopqrstuvwxyz');if(document.getElementById('pwNumbers').checked)sets.push('0123456789');if(document.getElementById('pwSymbols').checked)sets.push('!@#$%^&*()-_=+[]{}<>?');if(!sets.length){pwError.textContent='Choose at least one type: uppercase, lowercase, numbers or symbols.';pwOutput.value='';pwStrength.textContent='—';return;}const len=clampPwLength(pwLengthNumber.value);syncPwLength(len);if(len<sets.length){pwError.textContent='Length must be at least the number of selected types ('+sets.length+').';return;}const pool=sets.join('');let chars=[];sets.forEach(function(s){chars.push(s[secureRandomInt(s.length)]);});while(chars.length<len){chars.push(pool[secureRandomInt(pool.length)]);}for(let i=chars.length-1;i>0;i--){const j=secureRandomInt(i+1);const tmp=chars[i];chars[i]=chars[j];chars[j]=tmp;}pwOutput.value=chars.join('');const bits=Math.round(len*Math.log2(pool.length));pwStrength.textContent=bits>=100?'Very strong ('+bits+' bits)':bits>=70?'Strong ('+bits+' bits)':bits>=45?'Medium ('+bits+' bits)':'Weak ('+bits+' bits)';pwStatus.textContent='Generated locally. Nothing is saved or uploaded.';}
+document.getElementById('generatePw').addEventListener('click',generatePassword);
+document.getElementById('copyPw').addEventListener('click',function(){pwStatus.textContent='';pwError.textContent='';if(!pwOutput.value){pwError.textContent='Generate a password first.';return;}pwOutput.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(pwOutput.value).then(function(){pwStatus.textContent='Copied to clipboard.';}).catch(function(){pwStatus.textContent='Password selected — press Ctrl+C to copy.';});}else{pwStatus.textContent='Password selected — press Ctrl+C to copy.';}});
+document.getElementById('clearPw').addEventListener('click',function(){pwOutput.value='';pwStatus.textContent='';pwError.textContent='';pwStrength.textContent='—';document.getElementById('generatePw').focus();});
+syncPwLength(16);generatePassword();
 </script>
 </body>
 </html>
