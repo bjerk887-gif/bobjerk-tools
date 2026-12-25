@@ -7,7 +7,7 @@ s.innerHTML='<h2>Solitaire Cipher Tool</h2>'
 +'<p>Output: <span id="solOut"></span></p>';
 document.body.appendChild(s);
 function val(c){return c>=53?53:c;}
-function moveDown(d,card,n){for(var k=0;k<n;k++){var i=d.indexOf(card);d.splice(i,1);var j=(i+1)%d.length;d.splice(j,0,card);} }
+function moveDown(d,card,n){for(var k=0;k<n;k++){var i=d.indexOf(card);d.splice(i,1);var j=i+1;if(j>=d.length)j=1;d.splice(j,0,card);} }
 function triple(d){var a=Math.min(d.indexOf(53),d.indexOf(54)),b=Math.max(d.indexOf(53),d.indexOf(54));var top=d.slice(0,a),mid=d.slice(a,b+1),bot=d.slice(b+1);return bot.concat(mid,top);}
 function countCut(d){var n=val(d[d.length-1]);if(n>=53)return d;return d.slice(n,-1).concat(d.slice(0,n),[d[d.length-1]]);}
 function step(d){moveDown(d,53,1);moveDown(d,54,2);d=triple(d);d=countCut(d);return d;}
