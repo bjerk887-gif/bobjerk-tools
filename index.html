@@ -61,6 +61,66 @@
 <label for="pwLengthNumber">Exact length</label>
 <input type="number" id="pwLengthNumber" min="4" max="64" step="1" value="16">
 
+<section>
+<h2>Password strength checker</h2>
+<p>Check a password locally in your browser. It is never uploaded, saved or sent anywhere - close this tab to clear it. For testing, use a made-up example, not a real password you use elsewhere.</p>
+<label for="pscInput">Password to check</label>
+<input type="password" id="pscInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type a test password here" style="width:100%;font-size:16px;padding:6px;">
+<div><label><input type="checkbox" id="pscShow"> Show password</label> <button type="button" id="pscClear">Clear</button></div>
+<p><strong>Strength:</strong> <span id="pscLabel">Enter a password to check</span></p>
+<progress id="pscMeter" max="100" value="0" style="width:100%;height:20px;"></progress>
+<p>Length: <span id="pscLength">0</span> characters - Estimated entropy: <span id="pscBits">0 bits</span></p>
+<ul>
+<li id="pscLen8">At least 8 characters</li>
+<li id="pscLen12">At least 12 characters</li>
+<li id="pscLower">Lowercase letters (a-z)</li>
+<li id="pscUpper">Uppercase letters (A-Z)</li>
+<li id="pscNumber">Numbers (0-9)</li>
+<li id="pscSymbol">Symbols (for example !@#$%^&amp;*)</li>
+<li id="pscNoCommon">Not a common or predictable password</li>
+</ul>
+<p id="pscTips" role="status" aria-live="polite"></p>
+<script>
+(function(){
+var input=document.getElementById('pscInput'),label=document.getElementById('pscLabel'),meter=document.getElementById('pscMeter'),lenEl=document.getElementById('pscLength'),bitsEl=document.getElementById('pscBits'),tipsEl=document.getElementById('pscTips'),show=document.getElementById('pscShow');
+var common=['password','123456','12345678','123456789','qwerty','letmein','admin','welcome','iloveyou','monkey','dragon','football','sunshine','master','shadow','superman','trustno1','bobjerk'];
+function setCheck(id,ok){var el=document.getElementById(id);if(el){el.textContent=(ok?'\u2713 ':'\u2717 ')+el.textContent.replace(/^(\u2713|\u2717) /,'');el.style.fontWeight=ok?'bold':'normal';}}
+function evaluate(){
+var v=input.value,len=v.length;
+var hasLower=/[a-z]/.test(v),hasUpper=/[A-Z]/.test(v),hasNum=/[0-9]/.test(v),hasSym=/[^A-Za-z0-9\s]/.test(v),hasSpace=/\s/.test(v);
+var classes=(hasLower?1:0)+(hasUpper?1:0)+(hasNum?1:0)+(hasSym?1:0);
+var pool=(hasLower?26:0)+(hasUpper?26:0)+(hasNum?10:0)+(hasSym?32:0);
+var bits=len&&pool?Math.round(len*Math.log2(pool)):0;
+var low=v.toLowerCase();
+var isCommon=common.some(function(w){return low.indexOf(w)>-1;})||/(.)\1\1/.test(v)||/123|abc|qwe|xyz/.test(low);
+lenEl.textContent=len;bitsEl.textContent=bits+' bits';
+setCheck('pscLen8',len>=8);setCheck('pscLen12',len>=12);setCheck('pscLower',hasLower);setCheck('pscUpper',hasUpper);setCheck('pscNumber',hasNum);setCheck('pscSymbol',hasSym);setCheck('pscNoCommon',len>0&&!isCommon);
+if(!len){label.textContent='Enter a password to check';meter.value=0;tipsEl.textContent='';return;}
+var score=Math.min(len,20)*2+classes*12+(len>=12?6:0)+(len>=16?6:0);
+if(isCommon)score-=30;if(hasSpace)score-=5;if(len<8)score-=10;
+score=Math.max(0,Math.min(100,score));
+meter.value=score;
+var name=score<20?'Very weak':score<40?'Weak':score<60?'Fair':score<80?'Strong':'Very strong';
+label.textContent=name+' ('+score+'/100, about '+bits+' bits)';
+var tips=[];
+if(len<12)tips.push('Use at least 12 characters, longer is better.');
+if(!hasLower)tips.push('Add lowercase letters.');
+if(!hasUpper)tips.push('Add uppercase letters.');
+if(!hasNum)tips.push('Add numbers.');
+if(!hasSym)tips.push('Add a symbol such as ! or *.');
+if(isCommon)tips.push('Avoid common words, sequences and repeated characters.');
+if(hasSpace)tips.push('Avoid spaces unless this is a passphrase you will remember.');
+if(!tips.length)tips.push('Good length and mix. Keep it unique and do not reuse it elsewhere.');
+tipsEl.textContent='Suggestion: '+tips.join(' ');
+}
+input.addEventListener('input',evaluate);
+show.addEventListener('change',function(){input.type=show.checked?'text':'password';input.focus();});
+document.getElementById('pscClear').addEventListener('click',function(){input.value='';show.checked=false;input.type='password';evaluate();input.focus();});
+evaluate();
+})();
+</script>
+</section>
+
 <h2>BMI calculator</h2>
 <p>Calculate your Body Mass Index locally in your browser — nothing is uploaded or saved. Choose metric (cm/kg) or imperial (ft/in/lb).</p>
 <div>
