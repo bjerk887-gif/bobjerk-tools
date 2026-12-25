@@ -2749,3 +2749,80 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 </section>
 
 <script>(function(){var btn=document.getElementById('decryptPigpen');if(!btn)return;var nb=btn.cloneNode(true);btn.parentNode.replaceChild(nb,btn);var rev={'G1-TL':'A','G1-TM':'B','G1-TR':'C','G1-ML':'D','G1-C':'E','G1-MR':'F','G1-BL':'G','G1-BM':'H','G1-BR':'I','G2-TL':'J','G2-TM':'K','G2-TR':'L','G2-ML':'M','G2-C':'N','G2-MR':'O','G2-BL':'P','G2-BM':'Q','G2-BR':'R','G3-TL':'S','G3-TM':'T','G3-TR':'U','G3-ML':'V','G3-C':'W','G3-MR':'X','G3-BL':'Y','G3-BM':'Z'};nb.addEventListener('click',function(){var input=document.getElementById('pigText'),out=document.getElementById('pigOut'),err=document.getElementById('pigError'),status=document.getElementById('pigStatus');err.textContent='';status.textContent='';var raw=input.value.trim();if(!raw){err.textContent='Type or paste some text first.';out.value='';return;}var bad=[];var dec=raw.split('/').map(function(w){var ms=w.match(/G[123]-(TL|TM|TR|ML|C|MR|BL|BM|BR)\.?/gi)||[];if(!ms.length&&w.trim())bad.push(w.trim());var s='';ms.forEach(function(m){var c=m.toUpperCase().replace(/\.$/,'');if(rev[c])s+=rev[c];else bad.push(m);});return s;});if(bad.length){err.textContent='Unknown Pigpen token(s): '+bad.join(' ')+'. Use tokens like (G1-BM) from an Encrypt result.';out.value='';return;}out.value=dec.filter(Boolean).join(' ');status.textContent='Decrypted Pigpen tokens.';});})();</script>
+
+<section id="bacon">
+<h2>Bacon cipher</h2>
+<p>Bacon's cipher (培根密码) encodes each letter as a group of five A/B symbols. In the classic 24-letter alphabet I/J share one code and U/V share one code. The 26-letter option gives every letter its own code.</p>
+<p>Example (24-letter): HELLO encrypts to AABBB AABAA ABABA ABABA ABBAB. Example (26-letter): HELLO encrypts to AABBB AABAA ABABB ABABB ABBBA. Decrypting a code with the matching alphabet gives HELLO back.</p>
+<p>24-letter chart: A=AAAAA B=AAAAB C=AAABA D=AAABB E=AABAA F=AABAB G=AABBA H=AABBB I/J=ABAAA K=ABAAB L=ABABA M=ABABB N=ABBAA O=ABBAB P=ABBBA Q=ABBBB R=BAAAA S=BAAAB T=BAABA U/V=BAABB W=BABAA X=BABAB Y=BABBA Z=BABBB.</p>
+<label for="baconAlphabet">Alphabet</label>
+<select id="baconAlphabet"><option value="24" selected>24-letter (classic, I/J and U/V merged)</option><option value="26">26-letter (each letter separate)</option></select>
+<label for="baconText">Text</label>
+<textarea id="baconText" placeholder="Type text to encrypt, or A/B groups to decrypt, e.g. HELLO"></textarea>
+<button id="encryptBacon" type="button">Encrypt</button>
+<button id="decryptBacon" type="button">Decrypt</button>
+<button id="copyBacon" type="button">Copy result</button>
+<button id="useBaconResult" type="button">Use result as input</button>
+<button id="clearBacon" type="button">Clear</button>
+<label for="baconOut">Result</label>
+<textarea id="baconOut" readonly placeholder="Result will appear here"></textarea>
+<p id="baconError"></p>
+<p id="baconStatus"></p>
+<p>Characters: <span id="baconChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('baconText');
+var out=document.getElementById('baconOut');
+var status=document.getElementById('baconStatus');
+var err=document.getElementById('baconError');
+var chars=document.getElementById('baconChars');
+var alphaSel=document.getElementById('baconAlphabet');
+function codeFor(ch,mode){
+var letters=mode==='26'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'ABCDEFGHIKLMNOPQRSTUVWXYZ';
+var c=ch.toUpperCase();
+if(mode!=='26'){if(c==='J')c='I';if(c==='V')c='U';}
+var idx=letters.indexOf(c);
+if(idx<0)return null;
+var bits=idx.toString(2);
+while(bits.length<5)bits='0'+bits;
+return bits.replace(/0/g,'A').replace(/1/g,'B');
+}
+function letterFor(code,mode){
+var letters=mode==='26'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'ABCDEFGHIKLMNOPQRSTUVWXYZ';
+var idx=parseInt(code.replace(/A/g,'0').replace(/B/g,'1'),2);
+if(idx<0||idx>=letters.length)return null;
+var ch=letters[idx];
+if(mode!=='26'){if(ch==='I')ch='I';}
+return ch;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var mode=alphaSel.value;
+if(enc){
+var words=input.value.toUpperCase().trim().split(/\s+/);
+var bad=[];
+var encWords=words.map(function(w){var codes=[];for(var i=0;i<w.length;i++){var code=codeFor(w[i],mode);if(code)codes.push(code);else bad.push(w[i]);}return codes.join(' ');});
+if(bad.length){err.textContent='Only letters A-Z can be encoded. Skipped: '+bad.join(' ');}
+out.value=encWords.join(' / ');
+status.textContent='Encrypted with the '+mode+'-letter Bacon alphabet.';
+}else{
+var cleaned=input.value.toUpperCase().replace(/[^AB]/g,'');
+if(!cleaned){err.textContent='No A/B groups found. Type groups of five A/B symbols, e.g. AABBB AABAA ABABA ABABA ABBAB.';out.value='';return;}
+if(cleaned.length%5!==0){err.textContent='The A/B text must be a multiple of 5 symbols long. Got '+cleaned.length+' symbols.';out.value='';return;}
+var letters=[];
+for(var i=0;i<cleaned.length;i+=5){var ch=letterFor(cleaned.slice(i,i+5),mode);letters.push(ch||'?');}
+if(letters.indexOf('?')>=0){err.textContent='Some groups do not exist in the '+mode+'-letter alphabet (shown as ?). Try the other alphabet option.';}
+out.value=letters.join('');
+status.textContent='Decrypted with the '+mode+'-letter Bacon alphabet.';
+}
+}
+document.getElementById('encryptBacon').addEventListener('click',function(){run(true);});
+document.getElementById('decryptBacon').addEventListener('click',function(){run(false);});
+document.getElementById('copyBacon').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Copied.';},function(){document.execCommand('copy');status.textContent='Copied.';});}else{document.execCommand('copy');status.textContent='Copied.';}});
+document.getElementById('useBaconResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;input.focus();});
+document.getElementById('clearBacon').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
