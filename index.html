@@ -2130,3 +2130,82 @@ update();
 </section>
 </body>
 </html>
+
+<section>
+<h2>Hill cipher (2x2 matrix)</h2>
+<p>Encrypt and decrypt text locally in your browser with a 2x2 Hill cipher matrix modulo 26 (A=0 to Z=25). Only letters are processed: text is converted to uppercase, other characters are removed, and an X is added if the letter count is odd. The matrix must be invertible modulo 26, so its determinant must be coprime with 26. Example: matrix 3, 3, 2, 5 encrypts HI to TC.</p>
+<label for="hillText">Text</label>
+<textarea id="hillText" placeholder="Type or paste text here, e.g. HELLO"></textarea>
+<label for="hillA">Matrix a (row 1, column 1):</label>
+<input id="hillA" type="number" value="3">
+<label for="hillB">Matrix b (row 1, column 2):</label>
+<input id="hillB" type="number" value="3">
+<label for="hillC">Matrix c (row 2, column 1):</label>
+<input id="hillC" type="number" value="2">
+<label for="hillD">Matrix d (row 2, column 2):</label>
+<input id="hillD" type="number" value="5">
+<button id="hillEncrypt" type="button">Encrypt</button>
+<button id="hillDecrypt" type="button">Decrypt</button>
+<button id="copyHill" type="button">Copy result</button>
+<button id="useHillResult" type="button">Use result as input</button>
+<button id="clearHill" type="button">Clear</button>
+<label for="hillOut">Result</label>
+<textarea id="hillOut" readonly placeholder="Result will appear here"></textarea>
+<p id="hillError"></p>
+<p id="hillStatus"></p>
+<p>Characters: <span id="hillChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('hillText');
+var aEl=document.getElementById('hillA');
+var bEl=document.getElementById('hillB');
+var cEl=document.getElementById('hillC');
+var dEl=document.getElementById('hillD');
+var out=document.getElementById('hillOut');
+var status=document.getElementById('hillStatus');
+var err=document.getElementById('hillError');
+var chars=document.getElementById('hillChars');
+function mod(n){return ((n%26)+26)%26;}
+function gcd(x,y){x=Math.abs(x);y=Math.abs(y);while(y){var t=x%y;x=y;y=t;}return x;}
+function letters(s){return s.toUpperCase().replace(/[^A-Z]/g,'');}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}
+var a=parseInt(aEl.value,10),b=parseInt(bEl.value,10),c=parseInt(cEl.value,10),d=parseInt(dEl.value,10);
+if([a,b,c,d].some(function(v){return isNaN(v);})){err.textContent='Matrix entries a, b, c and d must be whole numbers.';out.value='';return;}
+a=mod(a);b=mod(b);c=mod(c);d=mod(d);
+var det=mod(a*d-b*c);
+if(gcd(det,26)!==1){err.textContent='Matrix is not invertible modulo 26: determinant '+det+' is not coprime with 26. Choose different entries.';out.value='';return;}
+var text=letters(input.value);
+if(!text){err.textContent='Type or paste some letters (A-Z) first.';out.value='';return;}
+var m;
+if(enc){
+if(text.length%2===1)text+='X';
+m=[[a,b],[c,d]];
+}else{
+if(text.length%2===1){err.textContent='Ciphertext must have an even number of letters.';out.value='';return;}
+var invDet=0;for(var i=1;i<26;i++){if(mod(det*i)===1){invDet=i;break;}}
+m=[[mod(d*invDet),mod(-b*invDet)],[mod(-c*invDet),mod(a*invDet)]];
+}
+var res='';
+for(var j=0;j<text.length;j+=2){
+var p1=text.charCodeAt(j)-65,p2=text.charCodeAt(j+1)-65;
+res+=String.fromCharCode(65+mod(m[0][0]*p1+m[0][1]*p2))+String.fromCharCode(65+mod(m[1][0]*p1+m[1][1]*p2));
+}
+out.value=res;
+status.textContent=(enc?'Encrypted':'Decrypted')+' locally in your browser with matrix [['+a+', '+b+'], ['+c+', '+d+']].'+(enc&&letters(input.value).length%2===1?' An X was added to pad the text to an even number of letters.':'');
+}
+function update(){chars.textContent=input.value.length;}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+[aEl,bEl,cEl,dEl].forEach(function(el){el.addEventListener('input',function(){err.textContent='';status.textContent='';});});
+document.getElementById('hillEncrypt').addEventListener('click',function(){run(true);});
+document.getElementById('hillDecrypt').addEventListener('click',function(){run(false);});
+document.getElementById('copyHill').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Result copied to the clipboard.';});
+document.getElementById('useHillResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();status.textContent='Result moved to the input above.';});
+document.getElementById('clearHill').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
+</body>
+</html>
