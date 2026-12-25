@@ -426,3 +426,79 @@ copyBtn.addEventListener('click',function(){function done(){mdStatus.textContent
 loadSample();
 })();
 </script>
+
+<h2>Hash generator (SHA-1 / SHA-256 / SHA-384 / SHA-512)</h2>
+<p>Type or paste text to hash it locally. It runs entirely in your browser — nothing is uploaded.</p>
+<textarea id="hashText" placeholder="Type or paste text here, e.g. hello bobjerk"></textarea>
+<div>
+<button type="button" id="generateHash">Generate hashes</button>
+<button type="button" id="clearHash">Clear</button>
+</div>
+<p class="count">Characters: <span id="hashChars">0</span></p>
+<p><label for="hashSha1">SHA-1</label><br><textarea id="hashSha1" readonly rows="2"></textarea></p>
+<p><button type="button" data-copy-hash="hashSha1">Copy SHA-1</button></p>
+<p><label for="hashSha256">SHA-256</label><br><textarea id="hashSha256" readonly rows="2"></textarea></p>
+<p><button type="button" data-copy-hash="hashSha256">Copy SHA-256</button></p>
+<p><label for="hashSha384">SHA-384</label><br><textarea id="hashSha384" readonly rows="3"></textarea></p>
+<p><button type="button" data-copy-hash="hashSha384">Copy SHA-384</button></p>
+<p><label for="hashSha512">SHA-512</label><br><textarea id="hashSha512" readonly rows="3"></textarea></p>
+<p><button type="button" data-copy-hash="hashSha512">Copy SHA-512</button></p>
+<p id="hashStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="hashError" class="error" role="alert"></p>
+<script>
+(function(){
+var text=document.getElementById('hashText');
+var chars=document.getElementById('hashChars');
+var status=document.getElementById('hashStatus');
+var error=document.getElementById('hashError');
+var out={ 'SHA-1':document.getElementById('hashSha1'), 'SHA-256':document.getElementById('hashSha256'), 'SHA-384':document.getElementById('hashSha384'), 'SHA-512':document.getElementById('hashSha512') };
+function hex(buf){return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');}
+function rotl(x,n){return ((x<<n)|(x>>>(32-n)))>>>0;}
+function sha1(bytes){
+var h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0;
+var len=bytes.length; var padded=(((len+8)/64|0)+1)*64;
+var msg=new Uint8Array(padded); msg.set(bytes); msg[len]=0x80;
+var dv=new DataView(msg.buffer); dv.setUint32(padded-4,(len*8)>>>0); dv.setUint32(padded-8,Math.floor(len/536870912));
+var w=new Uint32Array(80);
+for(var block=0;block<padded;block+=64){
+for(var i=0;i<16;i++){w[i]=dv.getUint32(block+i*4);}
+for(var j=16;j<80;j++){w[j]=rotl(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);}
+var a=h0,b=h1,c=h2,d=h3,e=h4;
+for(var k=0;k<80;k++){
+var f,kv;
+if(k<20){f=(b&c)|((~b)&d);kv=0x5A827999;}
+else if(k<40){f=b^c^d;kv=0x6ED9EBA1;}
+else if(k<60){f=(b&c)|(b&d)|(c&d);kv=0x8F1BBCDC;}
+else{f=b^c^d;kv=0xCA62C1D6;}
+var temp=(rotl(a,5)+f+e+kv+w[k])>>>0;
+e=d;d=c;c=rotl(b,30);b=a;a=temp;
+}
+h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0;
+}
+return [h0,h1,h2,h3,h4].map(function(h){return h.toString(16).padStart(8,'0');}).join('');
+}
+async function digest(name,bytes){
+if(name==='SHA-1'){return sha1(bytes);}
+if(!window.crypto||!crypto.subtle){throw new Error(name+' needs a secure context (HTTPS) in this browser. SHA-1 above still works locally.');}
+var buf=await crypto.subtle.digest(name,bytes); return hex(buf);
+}
+async function generate(){
+error.textContent=''; status.textContent='';
+var bytes=new TextEncoder().encode(text.value);
+chars.textContent=text.value.length;
+var names=['SHA-1','SHA-256','SHA-384','SHA-512'];
+var errs=[];
+for(var i=0;i<names.length;i++){
+try{out[names[i]].value=await digest(names[i],bytes);}
+catch(e){out[names[i]].value='';errs.push(e.message||String(e));}
+}
+if(errs.length){error.textContent=errs.join(' ');}
+else{status.textContent='Hashes generated locally. Nothing was uploaded.';}
+}
+text.addEventListener('input',function(){chars.textContent=text.value.length;});
+document.getElementById('generateHash').addEventListener('click',generate);
+document.getElementById('clearHash').addEventListener('click',function(){text.value='';chars.textContent='0';Object.keys(out).forEach(function(k){out[k].value='';});status.textContent='';error.textContent='';text.focus();});
+document.querySelectorAll('[data-copy-hash]').forEach(function(btn){btn.addEventListener('click',async function(){var el=document.getElementById(btn.getAttribute('data-copy-hash'));if(!el||!el.value){error.textContent='Generate a hash first, then copy it.';return;}try{await navigator.clipboard.writeText(el.value);status.textContent='Copied '+el.value.length+' characters.';}catch(e){el.select();try{document.execCommand('copy');status.textContent='Copied.';}catch(e2){error.textContent='Copy failed — select the hash text and copy it manually.';}}});});
+generate();
+})();
+</script>
