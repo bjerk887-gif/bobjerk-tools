@@ -3045,3 +3045,51 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2 id="chaocipher">Chaocipher</h2>
+<p>Chaocipher uses two constantly permuting alphabets (left/cipher and right/plain). After each letter, the cipher letter is rotated to the zenith on the left disk, the letter after the plain letter is rotated to the zenith on the right disk, then the letters at zenith+1 (left) and zenith+2 (right) are extracted and reinserted at the nadir. Non-letters are copied unchanged and do not permute the disks.</p>
+<label for="chaocipherText">Text</label>
+<textarea id="chaocipherText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="chaocipherLeft">Left alphabet (cipher)</label>
+<input id="chaocipherLeft" value="CHAOBDEFGIJKLMNPQRSTUVWXYZ">
+<label for="chaocipherRight">Right alphabet (plain)</label>
+<input id="chaocipherRight" value="CIPHERABDFGJKLMNOQSTUVWXYZ">
+<p>Each alphabet must contain all 26 letters A-Z exactly once. With the default alphabets above, DCODE encrypts to GZNDZ.</p>
+<div>
+<button id="encodeChaocipher" type="button">Encode</button>
+<button id="decodeChaocipher" type="button">Decode</button>
+<button id="copyChaocipher" type="button">Copy result</button>
+<button id="useChaocipherResult" type="button">Use result</button>
+<button id="clearChaocipher" type="button">Clear</button>
+</div>
+<label for="chaocipherOut">Result</label>
+<textarea id="chaocipherOut" readonly placeholder="Result will appear here"></textarea>
+<p id="chaocipherError"></p>
+<p id="chaocipherStatus"></p>
+<p>Characters:<span id="chaocipherChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('chaocipherText');
+var leftInput=document.getElementById('chaocipherLeft');
+var rightInput=document.getElementById('chaocipherRight');
+var out=document.getElementById('chaocipherOut');
+var status=document.getElementById('chaocipherStatus');
+var err=document.getElementById('chaocipherError');
+var chars=document.getElementById('chaocipherChars');
+function clean(s){return (s||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function valid(s){return s.length===26 && new Set(s.split('')).size===26;}
+function rotate(a,n){n=((n%26)+26)%26;return a.slice(n).concat(a.slice(0,n));}
+function permuteLeft(L,c){var a=rotate(L,L.indexOf(c));var ex=a[1];return [a[0]].concat(a.slice(2,14),[ex],a.slice(14));}
+function permuteRight(R,p){var a=rotate(R,R.indexOf(p)+1);var ex=a[2];return a.slice(0,2).concat(a.slice(3,14),[ex],a.slice(14));}
+function transform(text,enc,L0,R0){var L=L0.split('');var R=R0.split('');var res='';for(var i=0;i<text.length;i++){var ch=text.charAt(i).toUpperCase();if(ch<'A'||ch>'Z'){res+=ch;continue;}var p,c;if(enc){p=ch;c=L[R.indexOf(p)];}else{c=ch;p=R[L.indexOf(c)];}res+=(enc?c:p);L=permuteLeft(L,c);R=permuteRight(R,p);}return res;}
+function run(enc){err.textContent='';status.textContent='';if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}var L=clean(leftInput.value);var R=clean(rightInput.value);if(!valid(L)){err.textContent='Left alphabet must contain all 26 letters A-Z exactly once.';out.value='';return;}if(!valid(R)){err.textContent='Right alphabet must contain all 26 letters A-Z exactly once.';out.value='';return;}out.value=transform(input.value,enc,L,R);status.textContent=enc?'Encoded with Chaocipher.':'Decoded with Chaocipher.';}
+document.getElementById('encodeChaocipher').addEventListener('click',function(){run(true);});
+document.getElementById('decodeChaocipher').addEventListener('click',function(){run(false);});
+document.getElementById('copyChaocipher').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Result copied.';},function(){status.textContent='Result selected for copying.';});}else{status.textContent='Result selected for copying.';}});
+document.getElementById('useChaocipherResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result copied into the text box.';input.focus();});
+document.getElementById('clearChaocipher').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
