@@ -1602,5 +1602,54 @@ status.textContent='Downloaded converted.csv.';
 });
 })();
 </script>
+<h2>Hex encoder / decoder</h2>
+<p>Paste text to encode as hex, or paste hex to decode back to text. It runs entirely in your browser on this page - nothing is uploaded.</p>
+<textarea id="hexText" placeholder="Type or paste text here, e.g. hello bobjerk - or hex like 68656c6c6f"></textarea>
+<div>
+<button type="button" id="encodeHex">Encode Hex</button>
+<button type="button" id="decodeHex">Decode Hex</button>
+<button type="button" id="clearHex">Clear</button>
+</div>
+<p class="count">Characters: <span id="hexChars">0</span></p>
+<p id="hexStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="hexError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('hexText');
+var status=document.getElementById('hexStatus');
+var err=document.getElementById('hexError');
+var chars=document.getElementById('hexChars');
+function update(){chars.textContent=input.value.length;}
+function encode(){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first, then encode.';return;}
+var bytes=new TextEncoder().encode(input.value);
+var hex='';
+bytes.forEach(function(b){hex+=b.toString(16).padStart(2,'0');});
+input.value=hex;update();
+status.textContent='Encoded to hex. Nothing was uploaded.';
+}
+function decode(){
+err.textContent='';status.textContent='';
+var raw=input.value.trim();
+if(!raw){err.textContent='Paste some hex first, then decode.';return;}
+var clean=raw.replace(/0x/gi,'').replace(/[^0-9a-fA-F]/g,'');
+if(clean.length%2!==0){err.textContent='Hex must have an even number of digits. Check for a missing character.';return;}
+if(!/^[0-9a-fA-F]*$/.test(clean)){err.textContent='That is not valid hex. Use only 0-9 and a-f.';return;}
+var bytes=new Uint8Array(clean.length/2);
+for(var i=0;i<bytes.length;i++){bytes[i]=parseInt(clean.substr(i*2,2),16);}
+try{
+input.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+}catch(e){err.textContent='Those hex bytes are not valid UTF-8 text.';return;}
+update();
+status.textContent='Decoded hex to text. Nothing was uploaded.';
+}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+document.getElementById('encodeHex').addEventListener('click',encode);
+document.getElementById('decodeHex').addEventListener('click',decode);
+document.getElementById('clearHex').addEventListener('click',function(){input.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
 </body>
 </html>
