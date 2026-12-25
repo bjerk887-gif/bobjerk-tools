@@ -2283,3 +2283,75 @@ update();
 })();
 </script>
 </section>
+
+<section aria-labelledby="polybiusHeading">
+<h2 id="polybiusHeading">Polybius Square Cipher</h2>
+<p>Encode each letter as a row-column pair from a 5×5 square (I/J share one cell). Optionally enter a keyword to build a keyed square. Everything runs locally in your browser.</p>
+<pre id="polySquare" aria-label="Polybius square"></pre>
+<label for="polyText">Text</label>
+<textarea id="polyText" placeholder="Type or paste text, or digits 1-5 for decrypting"></textarea>
+<label for="polyKey">Keyword (optional)</label>
+<input id="polyKey" type="text" placeholder="Leave blank for the standard square">
+<button id="polyEncrypt" type="button">Encrypt</button>
+<button id="polyDecrypt" type="button">Decrypt</button>
+<button id="copyPoly" type="button">Copy result</button>
+<button id="usePolyResult" type="button">Use result as input</button>
+<button id="clearPoly" type="button">Clear</button>
+<label for="polyOut">Result</label>
+<textarea id="polyOut" readonly placeholder="Result will appear here"></textarea>
+<p id="polyError"></p>
+<p id="polyStatus"></p>
+<p>Characters: <span id="polyChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('polyText');
+var keyEl=document.getElementById('polyKey');
+var out=document.getElementById('polyOut');
+var status=document.getElementById('polyStatus');
+var err=document.getElementById('polyError');
+var chars=document.getElementById('polyChars');
+var squareEl=document.getElementById('polySquare');
+function buildSquare(){
+var alphabet='ABCDEFGHIKLMNOPQRSTUVWXYZ';
+var key=(keyEl.value||'').toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+var seen={};var sq='';
+var src=key+alphabet;
+for(var i=0;i<src.length;i++){var c=src.charAt(i);if(!seen[c]){seen[c]=1;sq+=c;}}
+return sq;
+}
+function showSquare(){
+var sq=buildSquare();var lines='  1 2 3 4 5';
+for(var r=0;r<5;r++){var row=(r+1)+' ';for(var c=0;c<5;c++){row+=sq.charAt(r*5+c)+' ';}lines+='\n'+row;}
+squareEl.textContent=lines;
+return sq;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}
+var sq=showSquare();var res='';
+if(enc){
+var text=input.value.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+if(!text){err.textContent='No letters A-Z found to encrypt.';out.value='';return;}
+var pairs=[];
+for(var i=0;i<text.length;i++){var idx=sq.indexOf(text.charAt(i));pairs.push(String(Math.floor(idx/5)+1)+String((idx%5)+1));}
+res=pairs.join(' ');
+}else{
+var digits=input.value.replace(/[^1-5]/g,'');
+if(!digits||digits.length%2!==0){err.textContent='Decrypt needs an even number of digits from 1 to 5.';out.value='';return;}
+for(var j=0;j<digits.length;j+=2){var row=parseInt(digits.charAt(j),10)-1;var col=parseInt(digits.charAt(j+1),10)-1;res+=sq.charAt(row*5+col);}
+}
+out.value=res;
+status.textContent=(enc?'Encrypted':'Decrypted')+' locally in your browser with the Polybius square.';
+}
+function update(){chars.textContent=input.value.length;showSquare();}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+keyEl.addEventListener('input',function(){showSquare();err.textContent='';status.textContent='';});
+document.getElementById('polyEncrypt').addEventListener('click',function(){run(true);});
+document.getElementById('polyDecrypt').addEventListener('click',function(){run(false);});
+document.getElementById('copyPoly').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied to clipboard.';});
+document.getElementById('usePolyResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();status.textContent='Result moved into the text box.';});
+document.getElementById('clearPoly').addEventListener('click',function(){input.value='';keyEl.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
