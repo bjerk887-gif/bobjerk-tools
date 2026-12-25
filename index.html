@@ -61,6 +61,73 @@
 <label for="pwLengthNumber">Exact length</label>
 <input type="number" id="pwLengthNumber" min="4" max="64" step="1" value="16">
 
+<h2>Regex tester</h2>
+<p>Test a regular expression locally in your browser — pattern, flags and test text never leave this page. For safety, pattern is limited to 500 characters, test text to 10,000 characters, and at most 1,000 matches are shown (anti-ReDoS length limits).</p>
+<label for="rxPattern">Pattern</label><br>
+<input type="text" id="rxPattern" value="(\\w+)@(\\w+)\\.(\\w+)" style="width:100%;font-size:16px" placeholder="e.g. (\\d{4})-(\\d{2})-(\\d{2})">
+<p>Flags:
+<label><input type="checkbox" class="rxFlag" value="g" checked> g (global)</label>
+<label><input type="checkbox" class="rxFlag" value="i"> i (ignore case)</label>
+<label><input type="checkbox" class="rxFlag" value="m"> m (multiline)</label>
+<label><input type="checkbox" class="rxFlag" value="s"> s (dotAll)</label>
+<label><input type="checkbox" class="rxFlag" value="u"> u (unicode)</label>
+<label><input type="checkbox" class="rxFlag" value="y"> y (sticky)</label>
+</p>
+<label for="rxTest">Test text</label><br>
+<textarea id="rxTest" placeholder="Type or paste text to test...">Contact bjerk887@gmail.com or admin@example.org in 2026</textarea>
+<div>
+<button type="button" id="rxRun">Test regex</button>
+<button type="button" id="rxClear">Clear</button>
+</div>
+<p class="count">Characters: <span id="rxChars">0</span></p>
+<p id="rxStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="rxError" class="error" role="alert"></p>
+<h3>Highlighted matches</h3>
+<div id="rxPreview" style="white-space:pre-wrap;word-break:break-word;border:1px solid #ccc;padding:10px;min-height:60px"></div>
+<h3>Matches and groups</h3>
+<ol id="rxMatches"></ol>
+<script>
+(function(){
+var MAXP=500,MAXT=10000,MAXM=1000;
+var pat=document.getElementById('rxPattern'),test=document.getElementById('rxTest'),status=document.getElementById('rxStatus'),err=document.getElementById('rxError'),prev=document.getElementById('rxPreview'),list=document.getElementById('rxMatches'),chars=document.getElementById('rxChars');
+if(!pat)return;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function flags(){var f='';document.querySelectorAll('.rxFlag:checked').forEach(function(c){f+=c.value;});return f;}
+function run(){
+ err.textContent='';status.textContent='';list.innerHTML='';
+ var p=pat.value,t=test.value;
+ chars.textContent=t.length;
+ if(p.length>MAXP){err.textContent='Pattern too long: '+p.length+' characters (limit '+MAXP+'). Shorten it to avoid slow or dangerous matching.';prev.textContent=t;return;}
+ if(t.length>MAXT){err.textContent='Test text too long: '+t.length+' characters (limit '+MAXT+'). Shorten it to avoid slow or dangerous matching.';prev.textContent=t.slice(0,MAXT);return;}
+ if(!p){prev.textContent=t;status.textContent='Enter a pattern to test.';return;}
+ var re;
+ try{re=new RegExp(p,flags());}catch(e){err.textContent='Invalid regex: '+e.message;prev.textContent=t;return;}
+ var global=re.global||re.sticky;
+ var matches=[],m,guard=0;
+ if(global){re.lastIndex=0;while((m=re.exec(t))!==null){matches.push(m);if(matches.length>=MAXM){err.textContent='Stopped after '+MAXM+' matches (limit reached). Narrow the pattern or test text.';break;}if(m[0]===''){re.lastIndex++;}if(++guard>MAXM*2+10)break;}}
+ else{var one=re.exec(t);if(one)matches.push(one);}
+ // highlighted preview
+ var html='',last=0;
+ matches.forEach(function(mm){var idx=mm.index;html+=esc(t.slice(last,idx));html+='<mark>'+esc(mm[0])+'</mark>';last=idx+mm[0].length;});
+ html+=esc(t.slice(last));prev.innerHTML=html||esc(t);
+ matches.forEach(function(mm,i){
+  var li=document.createElement('li');
+  var txt='Match '+(i+1)+': \u201c'+mm[0]+'\u201d at index '+mm.index;
+  if(mm.length>1){var parts=[];for(var g=1;g<mm.length;g++)parts.push('$'+g+': '+(mm[g]===undefined?'(no group)':'\u201c'+mm[g]+'\u201d'));
+   if(mm.groups){Object.keys(mm.groups).forEach(function(k){parts.push(k+': \u201c'+(mm.groups[k]||'')+'\u201d');});}
+   txt+=' — Groups: '+parts.join('; ');}
+  li.textContent=txt;list.appendChild(li);
+ });
+ status.textContent=matches.length?matches.length+' match(es) found.':'No matches.';
+}
+pat.addEventListener('input',run);test.addEventListener('input',run);
+document.querySelectorAll('.rxFlag').forEach(function(c){c.addEventListener('change',run);});
+document.getElementById('rxRun').addEventListener('click',run);
+document.getElementById('rxClear').addEventListener('click',function(){pat.value='';test.value='';run();pat.focus();});
+run();
+})();
+</script>
+
 <h2>Color converter (HEX / RGB / HSL)</h2>
 <p>Pick a color or type it in any format — HEX, RGB or HSL — and the other formats update instantly. It runs entirely in your browser — nothing is uploaded.</p>
 <div>
