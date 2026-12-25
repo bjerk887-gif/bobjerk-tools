@@ -326,3 +326,36 @@ document.getElementById('qrStatus').textContent='QR code generated for '+text.le
 });
 })();
 </script>
+
+<h2>Markdown preview</h2>
+<p>Type Markdown and preview it live. It runs entirely in your browser - nothing is uploaded. Raw HTML in your input is escaped, and unsafe link URLs such as javascript: are blocked, to prevent XSS.</p>
+<textarea id="mdText" placeholder="# Title"></textarea>
+<div>
+<button type="button" id="copyMdHtml">Copy HTML</button>
+<button type="button" id="clearMd">Clear</button>
+<button type="button" id="sampleMd">Load sample</button>
+</div>
+<p class="count">Characters: <span id="mdChars">0</span></p>
+<p id="mdStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="mdError" class="error" role="alert"></p>
+<div id="mdPreview" style="border:1px solid #999;padding:12px;margin:12px 0;overflow-wrap:break-word" aria-live="polite"></div>
+<label for="mdHtmlOutput">Generated HTML</label>
+<textarea id="mdHtmlOutput" readonly placeholder="Generated HTML will appear here"></textarea>
+<script>
+(function(){
+var mdText=document.getElementById('mdText'),mdPreview=document.getElementById('mdPreview'),mdHtmlOutput=document.getElementById('mdHtmlOutput'),mdChars=document.getElementById('mdChars'),mdStatus=document.getElementById('mdStatus'),mdError=document.getElementById('mdError'),copyBtn=document.getElementById('copyMdHtml'),currentHtml='';
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function safeUrl(u){var t=u.replace(/&amp;/g,'&').trim();if(/^(https?:\/\/|mailto:|#|\/|\.\/)/i.test(t))return u;if(!/^[a-z][a-z0-9+.-]*:/i.test(t))return u;return '#';}
+function inline(s){var codes=[];s=s.replace(/`([^`]+)`/g,function(m,c){codes.push('<code>'+esc(c)+'</code>');return '\u0001'+(codes.length-1)+'\u0002';});s=esc(s);s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,function(m,a,u){return '<img src="'+safeUrl(u)+'" alt="'+a+'" loading="lazy">';});s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,t,u){return '<a href="'+safeUrl(u)+'" rel="noopener noreferrer">'+t+'</a>';});s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');s=s.replace(/__([^_]+)__/g,'<strong>$1</strong>');s=s.replace(/\*([^*]+)\*/g,'<em>$1</em>');s=s.replace(/_([^_]+)_/g,'<em>$1</em>');s=s.replace(/~~([^~]+)~~/g,'<del>$1</del>');s=s.replace(/[\u0001](\d+)[\u0002]/g,function(m,i){return codes[+i];});return s;}
+function cells(line){var t=line.trim();if(t.charAt(0)==='|')t=t.slice(1);if(t.charAt(t.length-1)==='|')t=t.slice(0,-1);return t.split('|');}
+function isBlockStart(line){return /^```/.test(line)||/^#{1,6}\s+/.test(line)||/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)||/^\s*>/.test(line)||/^\s*[-*+]\s+/.test(line)||/^\s*\d+[.)]\s+/.test(line);}
+function mdToHtml(src){var lines=src.split(/\r?\n/),out=[],i=0;while(i<lines.length){var line=lines[i];if(!line.trim()){i++;continue;}if(/^```/.test(line)){var buf=[];i++;while(i<lines.length&&!/^```/.test(lines[i])){buf.push(lines[i]);i++;}i++;out.push('<pre><code>'+esc(buf.join('\n'))+'</code></pre>');continue;}var h=line.match(/^(#{1,6})\s+(.*)$/);if(h){out.push('<h'+h[1].length+'>'+inline(h[2].trim())+'</h'+h[1].length+'>');i++;continue;}if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)){out.push('<hr>');i++;continue;}if(/^\s*>/.test(line)){var qs=[];while(i<lines.length&&/^\s*>/.test(lines[i])){qs.push(lines[i].replace(/^\s*>\s?/,''));i++;}out.push('<blockquote>'+qs.map(inline).join('<br>')+'</blockquote>');continue;}if(line.indexOf('|')!==-1&&i+1<lines.length&&/^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1])&&lines[i+1].indexOf('-')!==-1){var head=cells(line);i+=2;var rows=['<table><thead><tr>'+head.map(function(c){return '<th>'+inline(c.trim())+'</th>';}).join('')+'</tr></thead><tbody>'];while(i<lines.length&&lines[i].trim()&&lines[i].indexOf('|')!==-1){rows.push('<tr>'+cells(lines[i]).map(function(c){return '<td>'+inline(c.trim())+'</td>';}).join('')+'</tr>');i++;}rows.push('</tbody></table>');out.push(rows.join(''));continue;}if(/^\s*[-*+]\s+/.test(line)){var us=[];while(i<lines.length&&/^\s*[-*+]\s+/.test(lines[i])){us.push('<li>'+inline(lines[i].replace(/^\s*[-*+]\s+/,''))+'</li>');i++;}out.push('<ul>'+us.join('')+'</ul>');continue;}if(/^\s*\d+[.)]\s+/.test(line)){var os=[];while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i])){os.push('<li>'+inline(lines[i].replace(/^\s*\d+[.)]\s+/,''))+'</li>');i++;}out.push('<ol>'+os.join('')+'</ol>');continue;}var ps=[line.trim()];i++;while(i<lines.length&&lines[i].trim()&&!isBlockStart(lines[i])){ps.push(lines[i].trim());i++;}out.push('<p>'+inline(ps.join(' '))+'</p>');}return out.join('\n');}
+function render(){try{currentHtml=mdToHtml(mdText.value);mdPreview.innerHTML=currentHtml;mdHtmlOutput.value=currentHtml;mdChars.textContent=mdText.value.length;mdError.textContent='';}catch(e){mdError.textContent='Could not render preview: '+e.message;}}
+function loadSample(){mdText.value='# Hello bobjerk\n\nType **Markdown** here and watch the *live* preview.\n\n- Escapes <script>alert(1)</' + 'script>\n- Blocks [bad](javascript:alert(1)) links\n- Allows [safe](https://example.com) links\n\n> Blockquote with `code`\n\n```\nfenced <b>code</b>\n```\n\n| Tool | Local |\n| --- | --- |\n| Markdown | Yes |';render();}
+mdText.addEventListener('input',function(){mdStatus.textContent='';render();});
+document.getElementById('clearMd').addEventListener('click',function(){mdText.value='';mdStatus.textContent='';render();mdText.focus();});
+document.getElementById('sampleMd').addEventListener('click',loadSample);
+copyBtn.addEventListener('click',function(){function done(){mdStatus.textContent='HTML copied to clipboard.';}function fallback(){mdHtmlOutput.select();try{document.execCommand('copy');done();}catch(e){mdStatus.textContent='Copy failed - select the Generated HTML box and copy manually.';}}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(currentHtml).then(done).catch(fallback);}else{fallback();}});
+loadSample();
+})();
+</script>
