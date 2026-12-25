@@ -2926,3 +2926,52 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>ADFGVX Cipher</h2>
+<p>WWI ADFGVX cipher: fractionate each character with a 6x6 square (rows and columns labelled A D F G V X, filled with A-Z then 0-9: ABCDEF / GHIJKL / MNOPQR / STUVWX / YZ0123 / 456789), then transpose with a keyword. Letters A-Z and digits 0-9 can be encoded; only ADFGVX letters can be decoded. Example: HELLO with keyword KEY fractionates to DDAVDXDXFF, then transposes to DVDFDDXAXF.</p>
+<label for="adfgvxText">Text</label>
+<textarea id="adfgvxText" placeholder="Type HELLO or an ADFGVX cipher text"></textarea>
+<label for="adfgvxKey">Keyword for transposition</label>
+<input id="adfgvxKey" value="KEY">
+<div>
+<button id="encodeAdfgvx" type="button">Encode</button>
+<button id="decodeAdfgvx" type="button">Decode</button>
+<button id="copyAdfgvx" type="button">Copy result</button>
+<button id="useAdfgvxResult" type="button">Use result</button>
+<button id="clearAdfgvx" type="button">Clear</button>
+</div>
+<label for="adfgvxOut">Result</label>
+<textarea id="adfgvxOut" readonly placeholder="Result will appear here"></textarea>
+<p id="adfgvxError"></p>
+<p id="adfgvxStatus"></p>
+<p>Characters: <span id="adfgvxChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('adfgvxText');
+var keyInput=document.getElementById('adfgvxKey');
+var out=document.getElementById('adfgvxOut');
+var status=document.getElementById('adfgvxStatus');
+var err=document.getElementById('adfgvxError');
+var chars=document.getElementById('adfgvxChars');
+var rows='ADFGVX';var cols='ADFGVX';
+var square=['ABCDEF','GHIJKL','MNOPQR','STUVWX','YZ0123','456789'];
+function encChar(ch){for(var r=0;r<6;r++){var c=square[r].indexOf(ch);if(c>=0){return rows.charAt(r)+cols.charAt(c);}}return null;}
+function decPair(p){var r=rows.indexOf(p.charAt(0));var c=cols.indexOf(p.charAt(1));if(r<0||c<0){return '';}return square[r].charAt(c);}
+function cleanKey(){return (keyInput.value||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function fractionate(text){var bad=[];var value='';var up=text.toUpperCase();for(var i=0;i<up.length;i++){var ch=up.charAt(i);if((ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')){var e=encChar(ch);if(e){value+=e;}}else if(!ch.trim()){}else{bad.push(ch);}}return{value:value,bad:bad};}
+function orderFor(key){var order=[];for(var i=0;i<key.length;i++){order.push(i);}order.sort(function(a,b){if(key.charAt(a)===key.charAt(b)){return a-b;}return key.charAt(a)<key.charAt(b)?-1:1;});return order;}
+function transpose(s,key){if(!key||key.length<2){return s;}var n=key.length;var colsArr=[];for(var c=0;c<n;c++){var col='';for(var i=c;i<s.length;i+=n){col+=s.charAt(i);}colsArr.push(col);}var outStr='';var order=orderFor(key);for(var k=0;k<order.length;k++){outStr+=colsArr[order[k]];}return outStr;}
+function untranspose(s,key){if(!key||key.length<2){return s;}var n=key.length;var numRows=Math.ceil(s.length/n);var rem=s.length%n;var colsArr=new Array(n);var order=orderFor(key);var pos=0;for(var k=0;k<order.length;k++){var c=order[k];var len=(rem===0||c<rem)?numRows:numRows-1;colsArr[c]=s.substr(pos,len);pos+=len;}var out2='';for(var r2=0;r2<numRows;r2++){for(var c2=0;c2<n;c2++){if(colsArr[c2]&&r2<colsArr[c2].length){out2+=colsArr[c2].charAt(r2);}}}return out2;}
+function encodeText(text){var f=fractionate(text);return{value:transpose(f.value,cleanKey()),bad:f.bad};}
+function decodeText(text){var up=text.toUpperCase();var bad=[];var clean='';for(var i=0;i<up.length;i++){var ch=up.charAt(i);if(rows.indexOf(ch)>=0){clean+=ch;}else if(!ch.trim()){}else{bad.push(ch);}}if(bad.length){return{value:'',bad:bad};}if(clean.length%2!==0){return{value:null,bad:bad};}var un=untranspose(clean,cleanKey());var val='';for(var j=0;j<un.length;j+=2){val+=decPair(un.substr(j,2));}return{value:val,bad:bad};}
+function run(enc){err.textContent='';status.textContent='';if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}if(enc){var r=encodeText(input.value);if(r.bad.length){err.textContent='Only letters A-Z and digits 0-9 can be encoded. Skipped: '+r.bad.join(' ');out.value='';return;}out.value=r.value;status.textContent='Encoded with ADFGVX (6x6 square, keyword '+cleanKey()+').';}else{var r2=decodeText(input.value);if(r2.bad.length){err.textContent='Only ADFGVX letters can be decoded. Skipped: '+r2.bad.join(' ');out.value='';return;}if(r2.value===null){err.textContent='Cipher text must have an even number of ADFGVX letters.';out.value='';return;}out.value=r2.value;status.textContent='Decoded with ADFGVX (6x6 square, keyword '+cleanKey()+').';}}
+document.getElementById('encodeAdfgvx').addEventListener('click',function(){run(true);});
+document.getElementById('decodeAdfgvx').addEventListener('click',function(){run(false);});
+document.getElementById('copyAdfgvx').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Result copied.';});
+document.getElementById('useAdfgvxResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result moved to the text box.';});
+document.getElementById('clearAdfgvx').addEventListener('click',function(){input.value='';out.value='';chars.textContent='0';err.textContent='';status.textContent='';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
