@@ -2065,5 +2065,69 @@ update();
 })();
 </script>
 </section>
+<
+<section>
+<h2>Affine cipher</h2>
+<p>Encrypt or decrypt text with the Affine cipher: E(x) = (a*x + b) mod 26. Decryption uses the modular inverse of a modulo 26: D(x) = a^-1*(x - b) mod 26. The multiplier a must be coprime with 26 (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25), and b is a shift from 0 to 25. Everything runs locally in your browser.</p>
+<label for="affineText">Text</label>
+<textarea id="affineText" placeholder="Type or paste text here, e.g. Hello, World!"></textarea>
+<label for="affineA">Multiplier a (coprime with 26: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25):</label>
+<input id="affineA" type="number" value="5" min="1" max="25">
+<label for="affineB">Shift b (0-25):</label>
+<input id="affineB" type="number" value="8" min="0" max="25">
+<button id="affineEncrypt" type="button">Encrypt</button>
+<button id="affineDecrypt" type="button">Decrypt</button>
+<button id="copyAffine" type="button">Copy result</button>
+<button id="useAffineResult" type="button">Use result as input</button>
+<button id="clearAffine" type="button">Clear</button>
+<label for="affineOut">Result</label>
+<textarea id="affineOut" readonly placeholder="Result will appear here"></textarea>
+<p id="affineError"></p>
+<p id="affineStatus"></p>
+<p>Characters: <span id="affineChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('affineText');
+var aEl=document.getElementById('affineA');
+var bEl=document.getElementById('affineB');
+var out=document.getElementById('affineOut');
+var status=document.getElementById('affineStatus');
+var err=document.getElementById('affineError');
+var chars=document.getElementById('affineChars');
+function modInv(a){a=((a%26)+26)%26;for(var i=1;i<26;i++){if((a*i)%26===1)return i;}return 0;}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}
+var a=parseInt(aEl.value,10);
+var b=parseInt(bEl.value,10);
+if(isNaN(a)||a<1||a>25||modInv(a)===0){err.textContent='Multiplier a must be coprime with 26: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, or 25.';out.value='';return;}
+if(isNaN(b)||b<0||b>25){err.textContent='Shift b must be between 0 and 25.';out.value='';return;}
+var inv=modInv(a);
+var res='';
+for(var i=0;i<input.value.length;i++){
+var ch=input.value[i];
+var isUpper=ch>='A'&&ch<='Z';
+var isLower=ch>='a'&&ch<='z';
+if(!isUpper&&!isLower){res+=ch;continue;}
+var p=(isUpper?ch:ch.toUpperCase()).charCodeAt(0)-65;
+var v=enc?((a*p+b)%26+26)%26:((inv*(p-b))%26+26)%26;
+res+=String.fromCharCode((isUpper?65:97)+v);
+}
+out.value=res;
+status.textContent=(enc?'Encrypted':'Decrypted')+' locally in your browser with a='+a+' and b='+b+'.';
+}
+function update(){chars.textContent=input.value.length;}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+aEl.addEventListener('input',function(){err.textContent='';status.textContent='';});
+bEl.addEventListener('input',function(){err.textContent='';status.textContent='';});
+document.getElementById('affineEncrypt').addEventListener('click',function(){run(true);});
+document.getElementById('affineDecrypt').addEventListener('click',function(){run(false);});
+document.getElementById('copyAffine').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied result to clipboard.';});
+document.getElementById('useAffineResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();status.textContent='Result copied into the input.';});
+document.getElementById('clearAffine').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
 </body>
 </html>
