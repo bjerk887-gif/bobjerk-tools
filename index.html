@@ -554,3 +554,54 @@ catch(e){error.textContent='Copy failed: '+(e.message||String(e));}
 })();
 </script>
 </section>
+
+<section id="sortlines">
+<h2>Sort lines</h2>
+<p>Sort text lines alphabetically (A to Z or Z to A) locally in your browser. Nothing is uploaded.</p>
+<p><label for="sortText">Text</label><br><textarea id="sortText" rows="10" placeholder="Paste text with one item per line"></textarea></p>
+<p><span id="sortChars">0</span> characters</p>
+<p><label for="sortOrder">Order</label> <select id="sortOrder"><option value="asc" selected>A to Z (ascending)</option><option value="desc">Z to A (descending)</option></select></p>
+<p><label><input type="checkbox" id="sortIgnoreCase"> Ignore case when sorting</label></p>
+<p><label><input type="checkbox" id="sortRemoveEmpty" checked> Remove empty lines</label></p>
+<p><button type="button" id="sortRun">Sort lines</button> <button type="button" id="sortClear">Clear</button> <button type="button" id="sortCopy" data-copy-sort>Copy result</button></p>
+<p><label for="sortOutput">Result</label><br><textarea id="sortOutput" readonly rows="10"></textarea></p>
+<p id="sortStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="sortError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('sortText');
+var output=document.getElementById('sortOutput');
+var chars=document.getElementById('sortChars');
+var status=document.getElementById('sortStatus');
+var error=document.getElementById('sortError');
+function run(){
+error.textContent='';status.textContent='';
+var text=input.value;
+if(!text){output.value='';status.textContent='Paste text first.';return;}
+var desc=document.getElementById('sortOrder').value==='desc';
+var ignoreCase=document.getElementById('sortIgnoreCase').checked;
+var removeEmpty=document.getElementById('sortRemoveEmpty').checked;
+var lines=text.split(/\r\n|\r|\n/);
+var total=lines.length;
+if(removeEmpty){lines=lines.filter(function(l){return l.trim()!=='';});}
+lines.sort(function(a,b){
+var x=ignoreCase?a.toLowerCase():a;
+var y=ignoreCase?b.toLowerCase():b;
+var cmp=x.localeCompare(y, undefined, {numeric:true});
+if(cmp===0) cmp=(a<b?-1:(a>b?1:0));
+return desc?-cmp:cmp;
+});
+output.value=lines.join('\n');
+status.textContent='Sorted '+lines.length+' line(s)'+(removeEmpty?', removed '+(total-lines.length)+' empty line(s)':'')+'.';
+}
+input.addEventListener('input',function(){chars.textContent=input.value.length;});
+document.getElementById('sortRun').addEventListener('click',run);
+document.getElementById('sortClear').addEventListener('click',function(){input.value='';output.value='';chars.textContent='0';status.textContent='';error.textContent='';});
+document.getElementById('sortCopy').addEventListener('click',async function(){
+if(!output.value){error.textContent='Nothing to copy yet. Click Sort lines first.';return;}
+try{await navigator.clipboard.writeText(output.value);status.textContent='Result copied.';}
+catch(e){error.textContent='Copy failed: '+(e.message||String(e));}
+});
+})();
+</script>
+</section>
