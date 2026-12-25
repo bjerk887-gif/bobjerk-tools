@@ -1097,3 +1097,85 @@ calc();
 })();
 </script>
 </section>
+
+<section id="text-reverse">
+<h2>Text Reverse</h2>
+<p>Reverse characters, words, or lines locally in your browser. Nothing you type is uploaded.</p>
+<label for="trInput">Text</label>
+<textarea id="trInput" rows="6" placeholder="Type or paste text here..."></textarea>
+<label for="trMode">Reverse mode</label>
+<select id="trMode">
+<option value="characters" selected>Reverse characters</option>
+<option value="words">Reverse words</option>
+<option value="lines">Reverse lines</option>
+<option value="each-word">Reverse each word (keep word order)</option>
+<option value="each-line-chars">Reverse characters in each line (keep line order)</option>
+</select>
+<p>
+<button type="button" id="trReverse">Reverse</button>
+<button type="button" id="trCopy">Copy result</button>
+<button type="button" id="trSwap">Use result as input</button>
+<button type="button" id="trClear">Clear</button>
+</p>
+<p>Input: <span id="trChars">0</span> characters, <span id="trWords">0</span> words, <span id="trLines">0</span> lines</p>
+<label for="trOutput">Result</label>
+<textarea id="trOutput" rows="6" readonly placeholder="Reversed text will appear here"></textarea>
+<p id="trError" role="alert" style="color:#b00020"></p>
+<p id="trStatus" class="ok" role="status" aria-live="polite"></p>
+<script>
+(function () {
+  var input = document.getElementById('trInput');
+  var output = document.getElementById('trOutput');
+  var mode = document.getElementById('trMode');
+  var charsEl = document.getElementById('trChars');
+  var wordsEl = document.getElementById('trWords');
+  var linesEl = document.getElementById('trLines');
+  var err = document.getElementById('trError');
+  var status = document.getElementById('trStatus');
+  if (!input || !output || !mode) return;
+  function reverseChars(s) { return Array.from(s).reverse().join(''); }
+  function counts() {
+    var s = input.value;
+    var words = s.trim() ? s.trim().split(/\s+/).length : 0;
+    var lines = s ? s.split(/\r\n|\r|\n/).length : 0;
+    charsEl.textContent = Array.from(s).length;
+    wordsEl.textContent = words;
+    linesEl.textContent = lines;
+  }
+  function reverseText() {
+    err.textContent = '';
+    status.textContent = '';
+    var s = input.value;
+    if (!s) { err.textContent = 'Enter some text first.'; output.value = ''; return; }
+    var result = '';
+    if (mode.value === 'words') {
+      var trimmed = s.trim();
+      result = trimmed ? trimmed.split(/\s+/).reverse().join(' ') : '';
+    } else if (mode.value === 'lines') {
+      result = s.split(/\r\n|\r|\n/).reverse().join('\n');
+    } else if (mode.value === 'each-word') {
+      result = s.replace(/\S+/g, function (w) { return reverseChars(w); });
+    } else if (mode.value === 'each-line-chars') {
+      result = s.split(/\r\n|\r|\n/).map(reverseChars).join('\n');
+    } else {
+      result = reverseChars(s);
+    }
+    output.value = result;
+    counts();
+    status.textContent = 'Reversed locally. Nothing was uploaded.';
+  }
+  input.addEventListener('input', function () { counts(); });
+  mode.addEventListener('change', reverseText);
+  document.getElementById('trReverse').addEventListener('click', reverseText);
+  document.getElementById('trCopy').addEventListener('click', function () {
+    if (!output.value) { err.textContent = 'Reverse some text first, then copy the result.'; return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(output.value).then(function () { status.textContent = 'Result copied.'; }, function () { err.textContent = 'Copy failed. Select the result and copy it manually.'; });
+    } else { output.select(); document.execCommand('copy'); status.textContent = 'Result copied.'; }
+  });
+  document.getElementById('trSwap').addEventListener('click', function () { if (output.value) { input.value = output.value; counts(); reverseText(); } });
+  document.getElementById('trClear').addEventListener('click', function () { input.value = ''; output.value = ''; err.textContent = ''; status.textContent = ''; counts(); input.focus(); });
+  counts();
+})();
+</script>
+</section>
