@@ -1020,3 +1020,80 @@ calc();
 })();
 </script>
 </section>
+
+<section id="date-difference-calculator">
+<h2>Date difference calculator</h2>
+<p>Calculate the interval between two dates locally in your browser, shown in days, weeks, months and years. Nothing was uploaded.</p>
+<label for="ddStart">Start date</label>
+<input id="ddStart" type="date" value="2026-01-01">
+<label for="ddEnd">End date</label>
+<input id="ddEnd" type="date" value="2026-12-25">
+<p><button id="ddCalc" type="button">Calculate difference</button> <button id="ddSwap" type="button">Swap dates</button> <button id="ddClear" type="button">Clear</button></p>
+<p>Difference: <span id="ddBreakdown">—</span></p>
+<p>Total days: <span id="ddDays">—</span></p>
+<p>Total weeks: <span id="ddWeeks">—</span></p>
+<p>Total months: <span id="ddMonths">—</span></p>
+<p>Total years: <span id="ddYears">—</span></p>
+<p id="ddError" class="error" role="alert"></p>
+<p id="ddStatus" class="ok" role="status" aria-live="polite"></p>
+<script>
+(function () {
+  var start = document.getElementById('ddStart');
+  var end = document.getElementById('ddEnd');
+  var breakEl = document.getElementById('ddBreakdown');
+  var daysEl = document.getElementById('ddDays');
+  var weeksEl = document.getElementById('ddWeeks');
+  var monthsEl = document.getElementById('ddMonths');
+  var yearsEl = document.getElementById('ddYears');
+  var err = document.getElementById('ddError');
+  var status = document.getElementById('ddStatus');
+  if (!start || !end) return;
+  function parseDate(value) {
+    var p = value.split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function calc() {
+    err.textContent = '';
+    status.textContent = '';
+    var a = parseDate(start.value);
+    var b = parseDate(end.value);
+    if (!a || !b) { err.textContent = 'Enter both a start date and an end date.'; return; }
+    var swapped = b < a;
+    var from = swapped ? b : a;
+    var to = swapped ? a : b;
+    var msPerDay = 86400000;
+    var days = Math.round((to - from) / msPerDay);
+    var weeks = Math.floor(days / 7);
+    var remDays = days % 7;
+    var years = to.getFullYear() - from.getFullYear();
+    var months = to.getMonth() - from.getMonth();
+    var dayDiff = to.getDate() - from.getDate();
+    if (dayDiff < 0) { months--; }
+    if (months < 0) { years--; months += 12; }
+    var anchor = new Date(from.getFullYear() + years, from.getMonth() + months, from.getDate());
+    if (anchor > to) { months--; if (months < 0) { years--; months += 12; } anchor = new Date(from.getFullYear() + years, from.getMonth() + months, from.getDate()); }
+    var daysLeft = Math.round((to - anchor) / msPerDay);
+    var parts = [];
+    if (years) parts.push(years + (years === 1 ? ' year' : ' years'));
+    if (months) parts.push(months + (months === 1 ? ' month' : ' months'));
+    if (daysLeft || !parts.length) parts.push(daysLeft + (daysLeft === 1 ? ' day' : ' days'));
+    breakEl.textContent = parts.join(', ') + (swapped ? ' (dates swapped so the earlier date comes first)' : '');
+    daysEl.textContent = days;
+    weeksEl.textContent = weeks + (weeks === 1 ? ' week' : ' weeks') + ', ' + remDays + (remDays === 1 ? ' day' : ' days');
+    monthsEl.textContent = (years * 12 + months) + ((years * 12 + months) === 1 ? ' month' : ' months') + ', ' + daysLeft + (daysLeft === 1 ? ' day' : ' days');
+    yearsEl.textContent = years + (years === 1 ? ' year' : ' years') + ', ' + months + (months === 1 ? ' month' : ' months') + ', ' + daysLeft + (daysLeft === 1 ? ' day' : ' days');
+    status.textContent = 'Calculated locally. Nothing was uploaded.';
+  }
+  start.addEventListener('input', calc);
+  start.addEventListener('change', calc);
+  end.addEventListener('input', calc);
+  end.addEventListener('change', calc);
+  document.getElementById('ddCalc').addEventListener('click', calc);
+  document.getElementById('ddSwap').addEventListener('click', function () { var t = start.value; start.value = end.value; end.value = t; calc(); });
+  document.getElementById('ddClear').addEventListener('click', function () { start.value = ''; end.value = ''; breakEl.textContent = '—'; daysEl.textContent = '—'; weeksEl.textContent = '—'; monthsEl.textContent = '—'; yearsEl.textContent = '—'; err.textContent = ''; status.textContent = ''; });
+  calc();
+})();
+</script>
+</section>
