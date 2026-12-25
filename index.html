@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bobjerk tools</title>
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}</style>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}button{margin:4px 4px 12px 0;padding:8px 12px;font-size:15px;cursor:pointer}</style>
 </head>
 <body>
 <h1>bobjerk tools</h1>
@@ -12,10 +12,27 @@
 <h2>Word counter</h2>
 <textarea id="text" placeholder="Type or paste text here..."></textarea>
 <p class="count">Words: <span id="words">0</span> Characters: <span id="chars">0</span></p>
+<h2>Case converter</h2>
+<p>Type or paste text, then choose a conversion. It runs entirely in your browser — nothing is uploaded.</p>
+<textarea id="caseText" placeholder="Type or paste text to convert..."></textarea>
+<div>
+<button type="button" id="toUpper">UPPERCASE</button>
+<button type="button" id="toLower">lowercase</button>
+<button type="button" id="toTitle">Title Case</button>
+<button type="button" id="toSentence">Sentence case</button>
+</div>
+<p class="count">Characters: <span id="caseChars">0</span></p>
 <script>
 const t=document.getElementById('text');const w=document.getElementById('words');const c=document.getElementById('chars');
 function update(){const v=t.value.trim();w.textContent=v?v.split(/\s+/).length:0;c.textContent=t.value.length;}
 t.addEventListener('input',update);update();
+const ct=document.getElementById('caseText');const cc=document.getElementById('caseChars');
+function updateCaseCount(){cc.textContent=ct.value.length;}
+ct.addEventListener('input',updateCaseCount);updateCaseCount();
+document.getElementById('toUpper').addEventListener('click',function(){ct.value=ct.value.toUpperCase();updateCaseCount();ct.focus();});
+document.getElementById('toLower').addEventListener('click',function(){ct.value=ct.value.toLowerCase();updateCaseCount();ct.focus();});
+document.getElementById('toTitle').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^|\s|[^\w])\w/g,function(m){return m.toUpperCase();});updateCaseCount();ct.focus();});
+document.getElementById('toSentence').addEventListener('click',function(){ct.value=ct.value.toLowerCase().replace(/(^\s*|[.!?]\s+)\w/g,function(m){return m.toUpperCase();});updateCaseCount();ct.focus();});
 </script>
 </body>
 </html>
