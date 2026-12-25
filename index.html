@@ -1801,3 +1801,46 @@ document.getElementById('clearRot13').addEventListener('click',function(){input.
 update();
 })();
 </script>
+
+</section>
+<section>
+<h2>Caesar cipher</h2>
+<p>Encrypt or decrypt text with a Caesar shift (1-25, default 3). Case is preserved and numbers and punctuation are unchanged. Everything runs locally in your browser - nothing is uploaded.</p>
+<textarea id="caesarText" placeholder="Type or paste text here, e.g. Hello, World!"></textarea>
+<div>
+<label for="caesarShift">Shift (1-25):</label>
+<input type="number" id="caesarShift" min="1" max="25" value="3">
+</div>
+<div>
+<button type="button" id="caesarEncrypt">Encrypt</button>
+<button type="button" id="caesarDecrypt">Decrypt</button>
+<button type="button" id="copyCaesar">Copy result</button>
+<button type="button" id="useCaesarResult">Use result as input</button>
+<button type="button" id="clearCaesar">Clear</button>
+</div>
+<textarea id="caesarOut" readonly placeholder="Result will appear here"></textarea>
+<p class="count">Characters: <span id="caesarChars">0</span></p>
+<p id="caesarStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="caesarError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('caesarText');
+var out=document.getElementById('caesarOut');
+var shiftEl=document.getElementById('caesarShift');
+var status=document.getElementById('caesarStatus');
+var err=document.getElementById('caesarError');
+var chars=document.getElementById('caesarChars');
+function shiftText(s,n){n=((n%26)+26)%26;return s.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97;return String.fromCharCode(((c.charCodeAt(0)-b+n)%26)+b);});}
+function getShift(){var n=parseInt(shiftEl.value,10);if(isNaN(n)||n<1||n>25){err.textContent='Enter a shift between 1 and 25.';return null;}return n;}
+function update(){chars.textContent=input.value.length;}
+function run(dir){err.textContent='';status.textContent='';if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}var n=getShift();if(n===null){out.value='';return;}out.value=shiftText(input.value,dir>0?n:-n);status.textContent=(dir>0?'Encrypted':'Decrypted')+' with shift '+n+'. Nothing was uploaded.';}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';if(input.value){var n=parseInt(shiftEl.value,10);if(!isNaN(n)&&n>=1&&n<=25){out.value=shiftText(input.value,n);}}else{out.value='';}});
+document.getElementById('caesarEncrypt').addEventListener('click',function(){run(1);});
+document.getElementById('caesarDecrypt').addEventListener('click',function(){run(-1);});
+document.getElementById('copyCaesar').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Encrypt or decrypt some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied result to clipboard.';});
+document.getElementById('useCaesarResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Encrypt or decrypt some text first.';return;}input.value=out.value;update();status.textContent='Result copied back into the input.';input.focus();});
+document.getElementById('clearCaesar').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';update();input.focus();});
+update();
+})();
+</script>
+</section>
