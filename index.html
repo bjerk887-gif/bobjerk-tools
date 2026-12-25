@@ -61,6 +61,73 @@
 <label for="pwLengthNumber">Exact length</label>
 <input type="number" id="pwLengthNumber" min="4" max="64" step="1" value="16">
 
+<h2>Age calculator</h2>
+<p>Enter a birth date and a date to calculate age as of (leave blank for today). It runs entirely in your browser — nothing is uploaded or saved.</p>
+<div>
+<label for="ageBirth">Birth date</label>
+<input type="date" id="ageBirth">
+</div>
+<div>
+<label for="ageAsOf">Calculate age as of</label>
+<input type="date" id="ageAsOf">
+</div>
+<div>
+<button type="button" id="calcAge">Calculate age</button>
+<button type="button" id="clearAge">Clear</button>
+</div>
+<p class="count" id="ageResult" role="status" aria-live="polite"></p>
+<p class="count" id="ageTotal"></p>
+<p class="count" id="ageNext"></p>
+<p id="ageError" class="error" role="alert"></p>
+<script>
+(function(){
+var birth=document.getElementById('ageBirth');
+var asOf=document.getElementById('ageAsOf');
+var out=document.getElementById('ageResult');
+var total=document.getElementById('ageTotal');
+var nextOut=document.getElementById('ageNext');
+var err=document.getElementById('ageError');
+function parseDate(v){if(!v)return null;var p=v.split('-');if(p.length!==3)return null;var d=new Date(Number(p[0]),Number(p[1])-1,Number(p[2]));if(d.getFullYear()!==Number(p[0])||d.getMonth()!==Number(p[1])-1||d.getDate()!==Number(p[2]))return null;return d;}
+function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function birthdayInYear(b,y){var m=b.getMonth(),day=b.getDate();if(m===1&&day===29){var leap=(y%4===0&&(y%100!==0||y%400===0));if(!leap)day=28;}return new Date(y,m,day);}
+function calc(){
+err.textContent='';out.textContent='';total.textContent='';nextOut.textContent='';
+var b=parseDate(birth.value);
+if(!birth.value){err.textContent='Please enter a birth date.';return;}
+if(!b){err.textContent='Please enter a valid birth date.';return;}
+var now=new Date();now.setHours(0,0,0,0);
+var end=asOf.value?parseDate(asOf.value):now;
+if(asOf.value&&!end){err.textContent='Please enter a valid calculation date.';return;}
+if(end<b){err.textContent='The calculation date must be on or after the birth date.';return;}
+var years=end.getFullYear()-b.getFullYear();
+var anchor=birthdayInYear(b,end.getFullYear());
+if(end<anchor)years--;
+var lastBday=birthdayInYear(b,b.getFullYear()+years);
+var months=end.getMonth()-lastBday.getMonth()+(end.getFullYear()-lastBday.getFullYear())*12;
+var mAnchor=new Date(lastBday.getFullYear(),lastBday.getMonth()+months,lastBday.getDate());
+if(end<mAnchor){months--;mAnchor=new Date(lastBday.getFullYear(),lastBday.getMonth()+months,lastBday.getDate());}
+var days=Math.round((end-mAnchor)/86400000);
+var totalDays=Math.round((end-b)/86400000);
+var totalWeeks=Math.floor(totalDays/7);
+var totalMonths=years*12+months;
+var nextBday=birthdayInYear(b,end.getFullYear());
+if(nextBday<end)nextBday=birthdayInYear(b,end.getFullYear()+1);
+var until=Math.round((nextBday-end)/86400000);
+var turning=nextBday.getFullYear()-b.getFullYear();
+var countdown=until===0?'Today is the birthday!':until+' day'+(until===1?'':'s')+' until the next birthday';
+out.textContent='Age: '+years+' year'+(years===1?'':'s')+', '+months+' month'+(months===1?'':'s')+', '+days+' day'+(days===1?'':'s')+' (as of '+fmt(end)+')';
+total.textContent='Total: '+totalDays+' days ('+totalWeeks+' weeks, '+totalMonths+' months)';
+nextOut.textContent='Next birthday: '+fmt(nextBday)+' — turning '+turning+'. '+countdown+'.';
+}
+function todayStr(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');}
+asOf.value=todayStr();
+document.getElementById('calcAge').addEventListener('click',calc);
+document.getElementById('clearAge').addEventListener('click',function(){birth.value='';asOf.value=todayStr();out.textContent='';total.textContent='';nextOut.textContent='';err.textContent='';birth.focus();});
+birth.addEventListener('change',calc);
+asOf.addEventListener('change',calc);
+})();
+</script>
+
 <h2>Regex tester</h2>
 <p>Test a regular expression locally in your browser — pattern, flags and test text never leave this page. For safety, pattern is limited to 500 characters, test text to 10,000 characters, and at most 1,000 matches are shown (anti-ReDoS length limits).</p>
 <label for="rxPattern">Pattern</label><br>
