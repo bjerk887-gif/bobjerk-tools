@@ -2975,3 +2975,73 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>Portax Cipher</h2>
+<p>Portax cipher: a periodic digraphic Porta cipher. Text is written in rows of keyword length, two rows at a time, and enciphered in vertical pairs with a Porta slide rectangle. The key letter in each column selects the slide setting (AB, CD, EF and so on). The cipher is reciprocal, so Encode and Decode use the same transform. Text is padded with X to fill the last block.</p>
+<label for="portaxText">Text</label>
+<textarea id="portaxText" placeholder="Type HELLO or a Portax cipher text"></textarea>
+<label for="portaxKey">Keyword</label>
+<input id="portaxKey" value="KEY">
+<div>
+<button id="encodePortax" type="button">Encode</button>
+<button id="decodePortax" type="button">Decode</button>
+<button id="copyPortax" type="button">Copy result</button>
+<button id="usePortaxResult" type="button">Use result</button>
+<button id="clearPortax" type="button">Clear</button>
+</div>
+<label for="portaxOut">Result</label>
+<textarea id="portaxOut" readonly placeholder="Result will appear here"></textarea>
+<p id="portaxError"></p>
+<p id="portaxStatus"></p>
+<p>Characters: <span id="portaxChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('portaxText');
+var keyInput=document.getElementById('portaxKey');
+var out=document.getElementById('portaxOut');
+var status=document.getElementById('portaxStatus');
+var err=document.getElementById('portaxError');
+var chars=document.getElementById('portaxChars');
+function clean(s){return (s||'').toUpperCase().replace(/[^A-Z]/g,'');}
+function transform(s,key){
+var period=key.length;var res='';
+for(var block=0;block<s.length;block+=2*period){
+var top=s.substr(block,period);var bot=s.substr(block+period,period);
+var cTop='';var cBot='';
+for(var i=0;i<period;i++){
+var x=top.charCodeAt(i)-65;var y=bot.charCodeAt(i)-65;
+var shift=Math.floor((key.charCodeAt(i)-65)/2);
+var xNZ=x>=13;
+var aCol=xNZ?(x-13):(((x+shift)%13)+13)%13;
+var a2Row=y%2;var a2Col=Math.floor(y/2);
+var c1=xNZ?(13+a2Col):(((a2Col-shift)%13)+13)%13;
+var c2=aCol*2+a2Row;
+cTop+=String.fromCharCode(65+c1);cBot+=String.fromCharCode(65+c2);
+}
+res+=cTop+cBot;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var key=clean(keyInput.value);
+if(!key){err.textContent='Type a keyword first. Keyword letters A-Z set the period and the Porta slide setting for each column.';out.value='';return;}
+var text=clean(input.value);
+if(!text){err.textContent='Text must contain at least one letter A-Z.';out.value='';return;}
+var period=key.length;var padded=text;
+while(padded.length%(2*period)!==0){padded+='X';}
+if(!enc && text.length%(2*period)!==0){err.textContent='Cipher text length must be a multiple of twice the keyword length ('+(2*period)+' for keyword '+key+').';out.value='';return;}
+out.value=transform(padded,key);
+if(enc){status.textContent='Encoded with Portax, keyword '+key+' (period '+period+').'+(padded!==text?' Padded with X to '+padded.length+' letters.':'');}else{status.textContent='Decoded with Portax, keyword '+key+' (period '+period+'). Note any trailing X may be padding.';}
+}
+document.getElementById('encodePortax').addEventListener('click',function(){run(true);});
+document.getElementById('decodePortax').addEventListener('click',function(){run(false);});
+document.getElementById('copyPortax').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(document.execCommand&&document.execCommand('copy')){status.textContent='Result copied.';}else{status.textContent='Result selected - copy it manually.';}});
+document.getElementById('usePortaxResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result copied into the text box.';});
+document.getElementById('clearPortax').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
