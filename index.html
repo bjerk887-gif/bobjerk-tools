@@ -2622,3 +2622,43 @@ square();
 })();
 </script>
 </section>
+
+<section id="pigpen">
+<h2>Pigpen cipher</h2>
+<p>Classical substitution cipher (also called the pigpen or masonic cipher). Letters are written as the symbols formed by cells of three grids: a hash grid for A-I, an X grid for J-R, and a dotted X grid for S-Z. Each result token shows a Unicode symbol approximation plus its grid code, e.g. (G1-BM) means grid 1, bottom-middle cell. The code makes the result copyable and decryptable as plain text. Spaces become / between words.</p>
+<p>Example: HELLO encrypts to ┴ (G1-BM) ┼ (G1-C) ◥ (G2-TR) ◥ (G2-TR) ▶ (G2-MR) and decrypting that returns HELLO.</p>
+<p>Chart: A-I = G1 TL TM TR / ML C MR / BL BM BR; J-R = G2 TL TM TR / ML C MR / BL BM BR; S-Z = dotted G3 TL TM TR / ML C MR / BL BM (.) BM.</p>
+<label for="pigText">Text</label>
+<textarea id="pigText" placeholder="Type text to encrypt, or Pigpen tokens to decrypt, e.g. HELLO"></textarea>
+<button id="encryptPigpen" type="button">Encrypt</button>
+<button id="decryptPigpen" type="button">Decrypt</button>
+<button id="copyPigpen" type="button">Copy result</button>
+<button id="usePigpenResult" type="button">Use result as input</button>
+<button id="clearPigpen" type="button">Clear</button>
+<label for="pigOut">Result</label>
+<textarea id="pigOut" readonly placeholder="Result will appear here"></textarea>
+<p id="pigError"></p>
+<p id="pigStatus"></p>
+<p>Characters: <span id="pigChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('pigText');
+var out=document.getElementById('pigOut');
+var status=document.getElementById('pigStatus');
+var err=document.getElementById('pigError');
+var chars=document.getElementById('pigChars');
+var map={A:'┌ (G1-TL)',B:'┬ (G1-TM)',C:'┐ (G1-TR)',D:'├ (G1-ML)',E:'┼ (G1-C)',F:'┤ (G1-MR)',G:'└ (G1-BL)',H:'┴ (G1-BM)',I:'┘ (G1-BR)',J:'◤ (G2-TL)',K:'▲ (G2-TM)',L:'◥ (G2-TR)',M:'◀ (G2-ML)',N:'✕ (G2-C)',O:'▶ (G2-MR)',P:'◣ (G2-BL)',Q:'▼ (G2-BM)',R:'◢ (G2-BR)',S:'◤• (G3-TL.)',T:'▲• (G3-TM.)',U:'◥• (G3-TR.)',V:'◀• (G3-ML.)',W:'✕• (G3-C.)',X:'▶• (G3-MR.)',Y:'◣• (G3-BL.)',Z:'▼• (G3-BM.)'};
+var rev={};
+Object.keys(map).forEach(function(k){var m=map[k].match(/G[123]-(TL|TM|TR|ML|C|MR|BL|BM|BR)\.?/);if(m){rev[m[0].toUpperCase().replace(/\.$/,'')]=k;}});
+function run(enc){err.textContent='';status.textContent='';if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+if(enc){var words=input.value.toUpperCase().trim().split(/\s+/);var bad=[];var encWords=words.map(function(w){var toks=[];for(var i=0;i<w.length;i++){var ch=w.charAt(i);if(map[ch]){toks.push(map[ch]);}else if(ch>='A'&&ch<='Z'){bad.push(ch);}else{bad.push(ch);}}return toks.join(' ');});if(bad.length){err.textContent='Only letters A-Z can be encrypted. Problem characters: '+bad.join(' ');out.value='';return;}out.value=encWords.join(' / ');status.textContent='Encrypted with the Pigpen cipher.';}
+else{var raw=input.value.trim();var parts=raw.split('/');var bad2=[];var decWords=parts.map(function(part){var toks=part.trim().split(/\s+/).filter(Boolean);var letters=[];toks.forEach(function(tok){var m=tok.match(/G[123]-(TL|TM|TR|ML|C|MR|BL|BM|BR)\.?/i);if(m){var code=m[0].toUpperCase().replace(/\.$/,'');if(rev[code]){letters.push(rev[code]);}else{bad2.push(tok);}}else{bad2.push(tok);}});return letters.join('');});if(bad2.length){err.textContent='Unknown Pigpen token(s): '+bad2.join(' ')+'. Use tokens like (G1-BM) from an Encrypt result.';out.value='';return;}out.value=decWords.filter(function(w){return w.length>0;}).join(' ');status.textContent='Decrypted Pigpen tokens.';}}
+document.getElementById('encryptPigpen').addEventListener('click',function(){run(true);});
+document.getElementById('decryptPigpen').addEventListener('click',function(){run(false);});
+document.getElementById('copyPigpen').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}function done(){status.textContent='Copied.';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(done,function(){out.focus();out.select();document.execCommand('copy');done();});}else{out.focus();out.select();document.execCommand('copy');done();}});
+document.getElementById('usePigpenResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;input.focus();});
+document.getElementById('clearPigpen').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
