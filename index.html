@@ -290,3 +290,39 @@ textEl.focus();
 updateCount();
 })();
 </script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+var textEl=document.getElementById('qrText');
+var sizeEl=document.getElementById('qrSize');
+var levelEl=document.getElementById('qrLevel');
+var canvas=document.getElementById('qrCanvas');
+var holder=document.createElement('div');
+holder.id='qrHolder';
+holder.style.display='none';
+canvas.parentNode.insertBefore(holder,canvas);
+document.getElementById('generateQr').addEventListener('click',function(){
+var text=textEl.value;
+if(!text.trim()){return;}
+if(typeof QRCode==='undefined'||!QRCode.CorrectLevel){document.getElementById('qrError').textContent='QR library failed to load. Check your connection and try again.';return;}
+var size=parseInt(sizeEl.value,10)||512;
+var lvl=QRCode.CorrectLevel.Q;
+if(levelEl.value==='L'){lvl=QRCode.CorrectLevel.L;}
+if(levelEl.value==='M'){lvl=QRCode.CorrectLevel.M;}
+if(levelEl.value==='H'){lvl=QRCode.CorrectLevel.H;}
+holder.innerHTML='';
+try{new QRCode(holder,{text:text,width:size,height:size,colorDark:'#000000',colorLight:'#ffffff',correctLevel:lvl});}catch(e){document.getElementById('qrError').textContent='Could not generate QR code: '+e.message;return;}
+canvas.width=size;canvas.height=size;
+var ctx=canvas.getContext('2d');
+ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);
+var srcCanvas=holder.querySelector('canvas');
+var img=holder.querySelector('img');
+if(srcCanvas){ctx.drawImage(srcCanvas,0,0,size,size);}
+else if(img&&img.src){var im=new Image();im.onload=function(){ctx.drawImage(im,0,0,size,size);};im.src=img.src;}
+document.getElementById('qrError').textContent='';
+document.getElementById('downloadQr').disabled=false;
+document.getElementById('qrStatus').textContent='QR code generated for '+text.length+' characters.';
+});
+})();
+</script>
