@@ -222,3 +222,71 @@ document.getElementById('copyUuid').addEventListener('click',function(){const st
 document.getElementById('clearUuid').addEventListener('click',function(){document.getElementById('uuidOutput').value='';document.getElementById('uuidStatus').textContent='';document.getElementById('uuidError').textContent='';document.getElementById('uuidGenerated').textContent='0';document.getElementById('generateUuid').focus();});
 generateUuids();
 </script>
+
+<section id="qr-generator">
+<h2>QR code generator</h2>
+<p>Enter text or a link, then generate a QR code. It is generated entirely in your browser — nothing is uploaded.</p>
+<textarea id="qrText" placeholder="Type or paste text or a link here, e.g. https://example.com"></textarea>
+<div>
+<label for="qrSize">Size</label>
+<select id="qrSize"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="1024">1024 px</option></select>
+<label for="qrLevel">Error correction</label>
+<select id="qrLevel"><option value="L">L</option><option value="M">M</option><option value="Q" selected>Q</option><option value="H">H</option></select>
+</div>
+<div>
+<button type="button" id="generateQr">Generate QR code</button>
+<button type="button" id="downloadQr" disabled>Download PNG</button>
+<button type="button" id="clearQr">Clear</button>
+</div>
+<p class="count">Characters: <span id="qrChars">0</span></p>
+<div><canvas id="qrCanvas" width="512" height="512" style="max-width:100%;height:auto;background:#fff"></canvas></div>
+<p id="qrStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="qrError" class="error" role="alert"></p>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+(function(){
+var textEl=document.getElementById('qrText');
+var sizeEl=document.getElementById('qrSize');
+var levelEl=document.getElementById('qrLevel');
+var canvas=document.getElementById('qrCanvas');
+var generateBtn=document.getElementById('generateQr');
+var downloadBtn=document.getElementById('downloadQr');
+var clearBtn=document.getElementById('clearQr');
+var charsEl=document.getElementById('qrChars');
+var statusEl=document.getElementById('qrStatus');
+var errorEl=document.getElementById('qrError');
+function updateCount(){charsEl.textContent=textEl.value.length;}
+function generate(){
+statusEl.textContent='';
+errorEl.textContent='';
+var text=textEl.value;
+if(!text.trim()){errorEl.textContent='Please enter text or a link first.';downloadBtn.disabled=true;return;}
+if(typeof QRCode==='undefined'||!QRCode.toCanvas){errorEl.textContent='QR library failed to load. Check your connection and try again.';downloadBtn.disabled=true;return;}
+var size=parseInt(sizeEl.value,10)||512;
+canvas.width=size;canvas.height=size;
+QRCode.toCanvas(canvas,text,{errorCorrectionLevel:levelEl.value,margin:2,width:size,color:{dark:'#000000',light:'#ffffff'}},function(err){
+if(err){errorEl.textContent='Could not generate QR code: '+err.message;downloadBtn.disabled=true;return;}
+downloadBtn.disabled=false;
+statusEl.textContent='QR code generated for '+text.length+' characters.';
+});
+}
+textEl.addEventListener('input',updateCount);
+generateBtn.addEventListener('click',generate);
+downloadBtn.addEventListener('click',function(){
+var a=document.createElement('a');
+a.href=canvas.toDataURL('image/png');
+a.download='qrcode.png';
+document.body.appendChild(a);
+a.click();
+a.remove();
+statusEl.textContent='PNG download started.';
+});
+clearBtn.addEventListener('click',function(){
+textEl.value='';updateCount();statusEl.textContent='';errorEl.textContent='';downloadBtn.disabled=true;
+var ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+textEl.focus();
+});
+updateCount();
+})();
+</script>
