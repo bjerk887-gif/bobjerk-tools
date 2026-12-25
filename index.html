@@ -1921,3 +1921,91 @@ update();
 })();
 </script>
 </section>
+
+<section>
+<h2>Playfair cipher</h2>
+<p>Encrypt or decrypt text with a Playfair cipher using a keyword. Letters are worked in pairs on a 5×5 square: J is merged into I, an X is inserted between doubled letters, and X pads a final single letter. Decryption therefore returns that digraph form. It runs entirely in your browser – nothing is uploaded.</p>
+<textarea id="pfText" placeholder="Type or paste text here, e.g. hide the gold in the tree stump"></textarea>
+<div>
+<label for="pfKey">Keyword key (letters A-Z):</label>
+<input id="pfKey" type="text" value="PLAYFAIR" placeholder="e.g. PLAYFAIR">
+</div>
+<div>
+<button type="button" id="pfEncrypt">Encrypt</button>
+<button type="button" id="pfDecrypt">Decrypt</button>
+<button type="button" id="copyPf">Copy result</button>
+<button type="button" id="usePfResult">Use result as input</button>
+<button type="button" id="clearPf">Clear</button>
+</div>
+<textarea id="pfOut" readonly placeholder="Result will appear here"></textarea>
+<p>Playfair square:</p>
+<pre id="pfSquare"></pre>
+<p class="count">Characters: <span id="pfChars">0</span></p>
+<p id="pfStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="pfError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('pfText');
+var keyEl=document.getElementById('pfKey');
+var out=document.getElementById('pfOut');
+var status=document.getElementById('pfStatus');
+var err=document.getElementById('pfError');
+var chars=document.getElementById('pfChars');
+var squareEl=document.getElementById('pfSquare');
+function clean(s){return s.toUpperCase().replace(/[^A-Z]/g,'').replace(/J/g,'I');}
+function makeSquare(){
+var key=clean(keyEl.value);var seen={};var sq='';var alpha='ABCDEFGHIKLMNOPQRSTUVWXYZ';
+var all=key+alpha;
+for(var i=0;i<all.length;i++){var c=all[i];if(!seen[c]){seen[c]=1;sq+=c;}}
+return sq;
+}
+function showSquare(){var sq=makeSquare();var rows=[];for(var r=0;r<5;r++){rows.push(sq.slice(r*5,r*5+5).split('').join(' '));}squareEl.textContent=rows.join('\n');}
+function pos(sq,c){var i=sq.indexOf(c);return[Math.floor(i/5),i%5];}
+function transform(sq,s,dir){
+var res='';
+for(var i=0;i<s.length;i+=2){
+var a=pos(sq,s[i]);var b=pos(sq,s[i+1]);var x1;
+if(a[0]===b[0]){x1=sq[a[0]*5+((a[1]+dir+5)%5)]+sq[b[0]*5+((b[1]+dir+5)%5)];}
+else if(a[1]===b[1]){x1=sq[((a[0]+dir+5)%5)*5+a[1]]+sq[((b[0]+dir+5)%5)*5+b[1]];}
+else{x1=sq[a[0]*5+b[1]]+sq[b[0]*5+a[1]];}
+res+=x1;
+}
+return res;
+}
+function prepare(s){
+var pairs='';var i=0;
+while(i<s.length){
+var a=s[i];var b=s[i+1]||'';
+if(!b){pairs+=a+'X';break;}
+if(a===b){pairs+=a+(a==='X'?'Q':'X');i++;}
+else{pairs+=a+b;i+=2;}
+}
+return pairs;
+}
+function update(){chars.textContent=input.value.length;showSquare();}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first.';out.value='';return;}
+if(!clean(keyEl.value)){err.textContent='Enter a keyword key using letters A-Z.';out.value='';return;}
+var sq=makeSquare();showSquare();
+var s=clean(input.value);
+if(!s){err.textContent='Enter text using letters A-Z.';out.value='';return;}
+if(enc){out.value=transform(sq,prepare(s),1);status.textContent='Encrypted locally in your browser.';}
+else{
+if(s.length%2!==0){err.textContent='Ciphertext must have an even number of letters. Check the text and try again.';out.value='';return;}
+out.value=transform(sq,s,-1);status.textContent='Decrypted locally in your browser. Inserted X letters and any final padding X are kept.';
+}
+}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+keyEl.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+document.getElementById('pfEncrypt').addEventListener('click',function(){run(true);});
+document.getElementById('pfDecrypt').addEventListener('click',function(){run(false);});
+document.getElementById('copyPf').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Copied.';});
+document.getElementById('usePfResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();});
+document.getElementById('clearPf').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
+</section>
+</body>
+</html>
