@@ -1768,3 +1768,36 @@ document.getElementById('clearMorse').addEventListener('click',function(){input.
 update();
 })();
 </script>
+
+<section>
+<h2>ROT13 Converter</h2>
+<p>Encode or decode text with ROT13. Each letter shifts by 13 places, so applying it twice returns the original text. Case is preserved and numbers and punctuation are unchanged. Everything runs locally in your browser — nothing is uploaded.</p>
+<textarea id="rot13Text" placeholder="Type or paste text here, e.g. Hello, World!"></textarea>
+<div>
+<button type="button" id="rot13Convert">Convert (ROT13)</button>
+<button type="button" id="copyRot13">Copy result</button>
+<button type="button" id="useRot13Result">Use result as input</button>
+<button type="button" id="clearRot13">Clear</button>
+</div>
+<textarea id="rot13Out" readonly placeholder="Result will appear here"></textarea>
+<p class="count">Characters: <span id="rot13Chars">0</span></p>
+<p id="rot13Status" class="ok" role="status" aria-live="polite"></p>
+<p id="rot13Error" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('rot13Text');
+var out=document.getElementById('rot13Out');
+var status=document.getElementById('rot13Status');
+var err=document.getElementById('rot13Error');
+var chars=document.getElementById('rot13Chars');
+function rot13(s){return s.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b);});}
+function update(){chars.textContent=input.value.length;}
+function convert(){err.textContent='';status.textContent='';if(!input.value){err.textContent='Type or paste some text first, then convert.';out.value='';return;}out.value=rot13(input.value);status.textContent='Converted with ROT13. Nothing was uploaded.';}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';if(input.value){out.value=rot13(input.value);}else{out.value='';}});
+document.getElementById('rot13Convert').addEventListener('click',convert);
+document.getElementById('copyRot13').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(document.execCommand&&document.execCommand('copy')){status.textContent='Copied result.';}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Copied result.';},function(){err.textContent='Copy failed. Select the result and copy it manually.';});}else{err.textContent='Copy is not available here. Select the result and copy it manually.';}});
+document.getElementById('useRot13Result').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;update();out.value=rot13(input.value);status.textContent='Result moved to input and converted back. Nothing was uploaded.';});
+document.getElementById('clearRot13').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
