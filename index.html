@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bobjerk tools</title>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.5}textarea{width:100%;min-height:160px;font-size:16px}.count{font-weight:700;margin-top:10px}</style>
+</head>
+<body>
+<h1>bobjerk tools</h1>
+<p>A free tools page.</p>
+<h2>Word counter</h2>
+<textarea id="text" placeholder="Type or paste text here..."></textarea>
+<p class="count">Words: <span id="words">0</span> Characters: <span id="chars">0</span></p>
+<script>
+const t=document.getElementById('text');const w=document.getElementById('words');const c=document.getElementById('chars');
+function update(){const v=t.value.trim();w.textContent=v?v.split(/\s+/).length:0;c.textContent=t.value.length;}
+t.addEventListener('input',update);update();
+</script>
+</body>
+</html>
