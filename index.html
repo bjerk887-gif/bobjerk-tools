@@ -1704,3 +1704,67 @@ document.getElementById('clearBin').addEventListener('click',function(){input.va
 update();
 })();
 </script>
+
+<h2>Morse code converter</h2>
+<p>Convert plain text to Morse code, or Morse code back to text. Letters are separated by a space and words by / (for example: .... . .-.. .-.. --- / .-- --- .-. .-.. -..). Everything runs locally in your browser; nothing is uploaded.</p>
+<textarea id="morseText" placeholder="Type or paste text here, e.g. hello world - or Morse like .... . .-.. .-.. ---"></textarea>
+<div>
+<button type="button" id="toMorse">Text to Morse</button>
+<button type="button" id="fromMorse">Morse to Text</button>
+<button type="button" id="copyMorse">Copy result</button>
+<button type="button" id="clearMorse">Clear</button>
+</div>
+<textarea id="morseOut" readonly placeholder="Result will appear here"></textarea>
+<p class="count">Characters:<span id="morseChars">0</span></p>
+<p id="morseStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="morseError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('morseText');
+var out=document.getElementById('morseOut');
+var status=document.getElementById('morseStatus');
+var err=document.getElementById('morseError');
+var chars=document.getElementById('morseChars');
+var MAP={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','.':'.-.-.-',',':'--..--','?':'..--..',"'":'.----.','!':'-.-.--','/':'-..-.','(':'-.--.',')':'-.--.-','&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-','_':'..--.-','"':'.-..-.','$':'...-..-','@':'.--.-.'};
+var REV={};
+Object.keys(MAP).forEach(function(k){REV[MAP[k]]=k;});
+function update(){chars.textContent=input.value.length;}
+function toMorse(){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first, then convert to Morse.';return;}
+var words=input.value.toUpperCase().trim().split(/\s+/);
+var outWords=[];var bad=[];
+words.forEach(function(w){
+var codes=[];
+for(var i=0;i<w.length;i++){var c=w[i];if(MAP[c]){codes.push(MAP[c]);}else if(bad.indexOf(c)===-1){bad.push(c);}}
+outWords.push(codes.join(' '));
+});
+if(bad.length){err.textContent='No Morse code for: '+bad.join(' ')+'. Those characters were skipped.';}
+out.value=outWords.join(' / ');
+status.textContent='Converted text to Morse code. Nothing was uploaded.';
+}
+function fromMorse(){
+err.textContent='';status.textContent='';
+var raw=input.value.trim();
+if(!raw){err.textContent='Paste some Morse code first, then convert to text.';return;}
+if(/[^.\-\s\/]/.test(raw)){err.textContent='That is not valid Morse code. Use only . - spaces and / between words.';return;}
+var words=raw.split(/\s*\/\s*|\s{3,}/).filter(function(x){return x.trim();});
+var outWords=[];var bad=[];
+words.forEach(function(w){
+var letters=w.trim().split(/\s+/);
+var text='';
+letters.forEach(function(code){if(REV[code]){text+=REV[code];}else if(bad.indexOf(code)===-1){bad.push(code);}});
+outWords.push(text);
+});
+if(bad.length){err.textContent='Unknown Morse code: '+bad.join(' ')+'. Those codes were skipped.';}
+out.value=outWords.join(' ');
+status.textContent='Converted Morse code to text. Nothing was uploaded.';
+}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+document.getElementById('toMorse').addEventListener('click',toMorse);
+document.getElementById('fromMorse').addEventListener('click',fromMorse);
+document.getElementById('copyMorse').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Convert something first.';return;}out.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Result copied. Nothing was uploaded.';},function(){document.execCommand('copy');status.textContent='Result copied. Nothing was uploaded.';});}else{document.execCommand('copy');status.textContent='Result copied. Nothing was uploaded.';}});
+document.getElementById('clearMorse').addEventListener('click',function(){input.value='';out.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
