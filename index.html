@@ -1652,4 +1652,55 @@ update();
 })();
 </script>
 </body>
+
+
 </html>
+<h2>Binary converter</h2>
+<p>Paste text to encode as binary, or paste binary to decode back to text. Each byte is shown as 8 bits, separated by spaces. It runs entirely in your browser - nothing is uploaded.</p>
+<textarea id="binText" placeholder="Type or paste text here, e.g. hello - or binary like 01101000 01100101 01101100 01101100 01101111" rows="6"></textarea>
+<div>
+<button type="button" id="encodeBin">Encode Binary</button>
+<button type="button" id="decodeBin">Decode Binary</button>
+<button type="button" id="clearBin">Clear</button>
+</div>
+<p class="count">Characters: <span id="binChars">0</span></p>
+<p id="binStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="binError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('binText');
+var status=document.getElementById('binStatus');
+var err=document.getElementById('binError');
+var chars=document.getElementById('binChars');
+function update(){chars.textContent=input.value.length;}
+function encode(){
+err.textContent='';status.textContent='';
+if(!input.value){err.textContent='Type or paste some text first, then encode.';return;}
+var bytes=new TextEncoder().encode(input.value);
+var parts=[];
+bytes.forEach(function(b){parts.push(b.toString(2).padStart(8,'0'));});
+input.value=parts.join(' ');update();
+status.textContent='Encoded to binary. Nothing was uploaded.';
+}
+function decode(){
+err.textContent='';status.textContent='';
+var raw=input.value.trim();
+if(!raw){err.textContent='Paste some binary first, then decode.';return;}
+if(/[^01\s]/.test(raw)){err.textContent='That is not valid binary. Use only 0 and 1, separated by spaces.';return;}
+var clean=raw.replace(/\s/g,'');
+if(clean.length%8!==0){err.textContent='Binary must have a multiple of 8 bits. Check for a missing or extra bit.';return;}
+var bytes=new Uint8Array(clean.length/8);
+for(var i=0;i<bytes.length;i++){bytes[i]=parseInt(clean.substr(i*8,8),2);}
+try{
+input.value=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+}catch(e){err.textContent='Those binary bytes are not valid UTF-8 text.';return;}
+update();
+status.textContent='Decoded binary to text. Nothing was uploaded.';
+}
+input.addEventListener('input',function(){update();err.textContent='';status.textContent='';});
+document.getElementById('encodeBin').addEventListener('click',encode);
+document.getElementById('decodeBin').addEventListener('click',decode);
+document.getElementById('clearBin').addEventListener('click',function(){input.value='';update();err.textContent='';status.textContent='';input.focus();});
+update();
+})();
+</script>
