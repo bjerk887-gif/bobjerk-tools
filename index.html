@@ -712,3 +712,50 @@ slugify();
 })();
 </script>
 </section>
+
+<section id="text-diff">
+<h2>Text compare</h2>
+<p>Compare two texts line by line locally in your browser - nothing is uploaded. Lines starting with + were added, - were removed, and a space means unchanged.</p>
+<p><label for="diffA">Original text</label><br><textarea id="diffA" rows="8" cols="60" placeholder="Paste the original text here..."></textarea></p>
+<p><label for="diffB">Modified text</label><br><textarea id="diffB" rows="8" cols="60" placeholder="Paste the modified text here..."></textarea></p>
+<p><label><input type="checkbox" id="diffIgnoreCase"> Ignore case when comparing</label> <label><input type="checkbox" id="diffIgnoreWs"> Ignore leading/trailing whitespace</label></p>
+<p><button type="button" id="diffRun">Compare texts</button> <button type="button" id="diffSwap">Swap texts</button> <button type="button" id="diffCopy">Copy result</button> <button type="button" id="diffClear">Clear</button> <button type="button" id="diffSample">Load sample</button></p>
+<p class="count" id="diffStatus" role="status" aria-live="polite"></p>
+<p id="diffError" class="error" role="alert"></p>
+<div id="diffOutput" style="white-space:pre-wrap;word-break:break-word;border:1px solid #999;padding:12px;margin:12px 0;min-height:40px"></div>
+<label for="diffResult">Diff result (plain text)</label><br><textarea id="diffResult" rows="8" cols="60" readonly placeholder="Diff result will appear here"></textarea>
+<script>
+(function(){
+var aEl=document.getElementById('diffA'),bEl=document.getElementById('diffB'),out=document.getElementById('diffOutput'),result=document.getElementById('diffResult'),status=document.getElementById('diffStatus'),err=document.getElementById('diffError');
+if(!aEl)return;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function norm(s,ic,ws){var v=s;if(ws)v=v.trim();if(ic)v=v.toLowerCase();return v;}
+function run(){
+err.textContent='';status.textContent='';out.innerHTML='';result.value='';
+var ic=document.getElementById('diffIgnoreCase').checked,ws=document.getElementById('diffIgnoreWs').checked;
+var a=aEl.value==='' ? [] : aEl.value.split(/\r\n|\r|\n/);
+var b=bEl.value==='' ? [] : bEl.value.split(/\r\n|\r|\n/);
+if(!a.length&&!b.length){err.textContent='Paste text in both boxes first.';return;}
+if(a.length>500||b.length>500){err.textContent='Too many lines: '+a.length+' / '+b.length+' (limit 500 each). Shorten the texts and try again.';return;}
+var n=a.length,m=b.length;
+var dp=[];for(var i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));}
+for(var i2=n-1;i2>=0;i2--){for(var j=m-1;j>=0;j--){dp[i2][j]=norm(a[i2],ic,ws)===norm(b[j],ic,ws)?dp[i2+1][j+1]+1:Math.max(dp[i2+1][j],dp[i2][j+1]);}}
+var html='',plain='',added=0,removed=0,unchanged=0,i3=0,j3=0;
+while(i3<n||j3<m){
+if(i3<n&&j3<m&&norm(a[i3],ic,ws)===norm(b[j3],ic,ws)){html+='<div>'+esc('  '+a[i3])+'</div>';plain+='  '+a[i3]+'\n';unchanged++;i3++;j3++;}
+else if(j3<m&&(i3>=n||dp[i3][j3+1]>=dp[i3+1][j3])){html+='<div style="background:#e6ffe6">'+esc('+ '+b[j3])+'</div>';plain+='+ '+b[j3]+'\n';added++;j3++;}
+else{html+='<div style="background:#ffe6e6">'+esc('- '+a[i3])+'</div>';plain+='- '+a[i3]+'\n';removed++;i3++;}
+}
+if(!added&&!removed){html='<div>'+esc('Texts are identical.')+'</div>';}
+out.innerHTML=html;result.value=plain;
+var sim=(n+m)===0?100:Math.round(unchanged*200/(n+m));
+status.textContent='Compared locally: '+unchanged+' unchanged, '+added+' added, '+removed+' removed line(s). Similarity: '+sim+'%. Nothing was uploaded.';
+}
+document.getElementById('diffRun').addEventListener('click',run);
+document.getElementById('diffSwap').addEventListener('click',function(){var t=aEl.value;aEl.value=bEl.value;bEl.value=t;run();});
+document.getElementById('diffClear').addEventListener('click',function(){aEl.value='';bEl.value='';out.innerHTML='';result.value='';status.textContent='';err.textContent='';aEl.focus();});
+document.getElementById('diffSample').addEventListener('click',function(){aEl.value='Hello bobjerk\nThis line stays the same\nOld line to remove\nFree tools page';bEl.value='Hello bobjerk\nThis line stays the same\nNew line added here\nFree tools page';run();});
+document.getElementById('diffCopy').addEventListener('click',async function(){if(!result.value){err.textContent='Nothing to copy yet. Click Compare texts first.';return;}try{await navigator.clipboard.writeText(result.value);status.textContent='Diff result copied.';}catch(e){err.textContent='Copy failed: '+(e.message||String(e));}});
+})();
+</script>
+</section>
