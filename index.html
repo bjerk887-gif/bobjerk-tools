@@ -502,3 +502,55 @@ document.querySelectorAll('[data-copy-hash]').forEach(function(btn){btn.addEvent
 generate();
 })();
 </script>
+
+<section id="dedupe">
+<h2>Remove duplicate lines</h2>
+<p>Remove duplicate lines from text, keeping the first occurrence of each line. Runs locally in your browser — nothing is uploaded.</p>
+<p><label for="dedupeText">Text</label><br><textarea id="dedupeText" rows="10" placeholder="Paste text with duplicate lines here"></textarea></p>
+<p><span id="dedupeChars">0</span> characters</p>
+<p><label><input type="checkbox" id="dedupeTrim"> Trim whitespace when comparing</label></p>
+<p><label><input type="checkbox" id="dedupeCase"> Ignore case when comparing</label></p>
+<p><label><input type="checkbox" id="dedupeEmpty" checked> Remove empty lines</label></p>
+<p><button type="button" id="dedupeRun">Remove duplicates</button> <button type="button" id="dedupeClear">Clear</button> <button type="button" id="dedupeCopy">Copy result</button></p>
+<p><label for="dedupeOutput">Result</label><br><textarea id="dedupeOutput" readonly rows="10"></textarea></p>
+<p id="dedupeStatus" class="ok" role="status" aria-live="polite"></p>
+<p id="dedupeError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('dedupeText');
+var output=document.getElementById('dedupeOutput');
+var chars=document.getElementById('dedupeChars');
+var status=document.getElementById('dedupeStatus');
+var error=document.getElementById('dedupeError');
+function run(){
+error.textContent='';status.textContent='';
+var text=input.value;
+if(!text){output.value='';status.textContent='Paste text first.';return;}
+var trim=document.getElementById('dedupeTrim').checked;
+var ignoreCase=document.getElementById('dedupeCase').checked;
+var removeEmpty=document.getElementById('dedupeEmpty').checked;
+var lines=text.split(/\r\n|\r|\n/);
+var seen={};var kept=[];var removed=0;
+for(var i=0;i<lines.length;i++){
+var line=lines[i];
+var key=line;
+if(trim)key=key.trim();
+if(ignoreCase)key=key.toLowerCase();
+if(removeEmpty&&key.trim()===''){removed++;continue;}
+if(Object.prototype.hasOwnProperty.call(seen,key)){removed++;continue;}
+seen[key]=true;kept.push(line);
+}
+output.value=kept.join('\n');
+status.textContent='Kept '+kept.length+' line(s), removed '+removed+' duplicate/empty line(s).';
+}
+input.addEventListener('input',function(){chars.textContent=input.value.length;});
+document.getElementById('dedupeRun').addEventListener('click',run);
+document.getElementById('dedupeClear').addEventListener('click',function(){input.value='';output.value='';chars.textContent='0';status.textContent='';error.textContent='';});
+document.getElementById('dedupeCopy').addEventListener('click',async function(){
+if(!output.value){error.textContent='Nothing to copy yet. Click Remove duplicates first.';return;}
+try{await navigator.clipboard.writeText(output.value);status.textContent='Result copied.';}
+catch(e){error.textContent='Copy failed: '+(e.message||String(e));}
+});
+})();
+</script>
+</section>
