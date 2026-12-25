@@ -1514,3 +1514,93 @@ status.textContent='Downloaded converted.json.';
 </script>
 </section>
 <script>document.querySelectorAll('#csvDelimiter option').forEach(function(o){if(o.value==='\\t')o.value='\t';});</script>
+
+<section>
+<h2>JSON to CSV converter</h2>
+<p>Convert JSON to CSV entirely in your browser — nothing is uploaded. Paste JSON or choose a local .json file, then convert. Accepts an array of objects (recommended), a single object, or an array of values.</p>
+<p><label for="j2cFile">JSON file (local only):</label> <input type="file" id="j2cFile" accept=".json,application/json"></p>
+<textarea id="j2cInput" placeholder='Paste JSON here, e.g. [{"name":"Ada","age":36},{"name":"Grace","age":85}]'></textarea>
+<p><label for="j2cDelimiter">Delimiter:</label> <select id="j2cDelimiter"><option value="," selected>Comma (,)</option><option value=";">Semicolon (;)</option><option value="\t">Tab</option><option value="|">Pipe (|)</option></select> <label><input type="checkbox" id="j2cHeaders" checked> Include header row</label></p>
+<div>
+<button type="button" id="j2cConvert">Convert to CSV</button>
+<button type="button" id="j2cSample">Load sample</button>
+<button type="button" id="j2cClear">Clear</button>
+</div>
+<p id="j2cError" role="alert"></p>
+<textarea id="j2cOutput" placeholder="CSV output will appear here" readonly></textarea>
+<div>
+<button type="button" id="j2cCopy">Copy CSV</button>
+<button type="button" id="j2cDownload">Download CSV</button>
+</div>
+<p id="j2cStatus" class="ok" role="status" aria-live="polite"></p>
+</section>
+<script>
+(function(){
+var input=document.getElementById('j2cInput'),output=document.getElementById('j2cOutput'),err=document.getElementById('j2cError'),status=document.getElementById('j2cStatus'),fileEl=document.getElementById('j2cFile'),delimEl=document.getElementById('j2cDelimiter'),headersEl=document.getElementById('j2cHeaders');
+document.querySelectorAll('#j2cDelimiter option').forEach(function(o){if(o.value==='\\t')o.value='\t';});
+function cell(v){if(v===null||v===undefined)return'';if(typeof v==='object')return JSON.stringify(v);return String(v);}
+function esc(v,delim){var s=cell(v);if(s.indexOf(delim)>=0||s.indexOf('"')>=0||s.indexOf('\n')>=0||s.indexOf('\r')>=0){return '"'+s.replace(/"/g,'""')+'"';}return s;}
+function toCSV(data,delim,useHeaders){
+var rows=[];
+if(!Array.isArray(data))data=[data];
+if(!data.length)return{csv:'',count:0};
+var isObj=data.some(function(r){return r!==null&&typeof r==='object'&&!Array.isArray(r);});
+if(isObj){
+var headers=[];
+data.forEach(function(r){if(r!==null&&typeof r==='object'&&!Array.isArray(r)){Object.keys(r).forEach(function(k){if(headers.indexOf(k)<0)headers.push(k);});}});
+if(useHeaders)rows.push(headers.map(function(h){return esc(h,delim);}).join(delim));
+data.forEach(function(r){if(r!==null&&typeof r==='object'&&!Array.isArray(r)){rows.push(headers.map(function(h){return esc(r[h],delim);}).join(delim));}else{rows.push(esc(r,delim));}});
+}else if(Array.isArray(data[0])){
+if(useHeaders)rows.push(data[0].map(function(_,i){return 'column'+(i+1);}).join(delim));
+data.forEach(function(r){rows.push(r.map(function(v){return esc(v,delim);}).join(delim));});
+}else{
+if(useHeaders)rows.push('value');
+data.forEach(function(r){rows.push(esc(r,delim));});
+}
+return{csv:rows.join('\n'),count:data.length};
+}
+function convert(){
+err.textContent='';status.textContent='';
+var text=input.value;
+if(!text.trim()){err.textContent='Choose a JSON file or paste JSON text first, then convert.';output.value='';return;}
+var data;
+try{data=JSON.parse(text);}catch(e){err.textContent='Invalid JSON: '+e.message;output.value='';return;}
+var delim=delimEl.value;
+var result=toCSV(data,delim,headersEl.checked);
+output.value=result.csv;
+status.textContent='Converted '+result.count+' record(s) to CSV. Nothing was uploaded.';
+}
+document.getElementById('j2cConvert').addEventListener('click',convert);
+document.getElementById('j2cSample').addEventListener('click',function(){
+input.value='[{"name":"Ada","age":36,"city":"London"},{"name":"Grace","age":85,"city":"New York, NY"}]';
+convert();
+});
+document.getElementById('j2cClear').addEventListener('click',function(){
+input.value='';output.value='';err.textContent='';status.textContent='';fileEl.value='';
+});
+fileEl.addEventListener('change',function(){
+var f=fileEl.files&&fileEl.files[0];
+if(!f)return;
+var reader=new FileReader();
+reader.onload=function(){input.value=String(reader.result||'');convert();};
+reader.onerror=function(){err.textContent='Could not read that file. Try pasting the JSON instead.';};
+reader.readAsText(f);
+});
+document.getElementById('j2cCopy').addEventListener('click',function(){
+if(!output.value){err.textContent='Convert some JSON first, then copy the CSV.';return;}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(output.value).then(function(){status.textContent='CSV copied.';},function(){err.textContent='Copy failed. Select the CSV text and copy it manually.';});}
+else{err.textContent='Copy is not available in this browser. Select the CSV text and copy it manually.';}
+});
+document.getElementById('j2cDownload').addEventListener('click',function(){
+if(!output.value){err.textContent='Convert some JSON first, then download the CSV.';return;}
+var blob=new Blob([output.value],{type:'text/csv'});
+var url=URL.createObjectURL(blob);
+var a=document.createElement('a');
+a.href=url;a.download='converted.csv';document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(url);},1000);
+status.textContent='Downloaded converted.csv.';
+});
+})();
+</script>
+</body>
+</html>
