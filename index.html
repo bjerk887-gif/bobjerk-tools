@@ -2431,3 +2431,47 @@ showSeq();
 })();
 </script>
 </section>
+
+<section>
+<h2>Bifid cipher</h2>
+<p>Fractionated cipher using a 5 by 5 square (I and J merged). Each letter becomes row and column numbers, the numbers are written in rows for a block (the period), then read off in pairs. Default period is 5. Example: HELLO encrypts to BNNVE, and BNNVE decrypts back to HELLO.</p>
+<p>Square: ABCDE / FGHIK / LMNOP / QRSTU / VWXYZ. J is treated as I.</p>
+<label for="bifidText">Text</label>
+<textarea id="bifidText" placeholder="Type text to encrypt, or Bifid ciphertext to decrypt, e.g. HELLO"></textarea>
+<label for="bifidPeriod">Period (block size)</label>
+<input id="bifidPeriod" type="number" value="5" min="1" max="25">
+<button id="encryptBifid" type="button">Encrypt</button>
+<button id="decryptBifid" type="button">Decrypt</button>
+<button id="copyBifid" type="button">Copy result</button>
+<button id="useBifidResult" type="button">Use result as input</button>
+<button id="clearBifid" type="button">Clear</button>
+<label for="bifidOut">Result</label>
+<textarea id="bifidOut" readonly placeholder="Result will appear here"></textarea>
+<p id="bifidError"></p>
+<p id="bifidStatus"></p>
+<p>Characters: <span id="bifidChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('bifidText');
+var periodEl=document.getElementById('bifidPeriod');
+var out=document.getElementById('bifidOut');
+var status=document.getElementById('bifidStatus');
+var err=document.getElementById('bifidError');
+var chars=document.getElementById('bifidChars');
+var grid=['ABCDE','FGHIK','LMNOP','QRSTU','VWXYZ'];
+function pos(ch){for(var r=0;r<5;r++){var c=grid[r].indexOf(ch);if(c>=0)return[r+1,c+1];}return null;}
+function letter(r,c){return grid[r-1].charAt(c-1);}
+function clean(text){return text.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');}
+function getPeriod(){var p=parseInt(periodEl.value,10);if(!p||p<1)p=5;if(p>25)p=25;return p;}
+function encryptText(text){var t=clean(text);var period=getPeriod();var result='';for(var s=0;s<t.length;s+=period){var block=t.slice(s,s+period);var rows=[],cols=[];for(var i=0;i<block.length;i++){var p=pos(block.charAt(i));rows.push(p[0]);cols.push(p[1]);}var seq=rows.concat(cols);for(var j=0;j<seq.length;j+=2){result+=letter(seq[j],seq[j+1]);}}return result;}
+function decryptText(text){var t=clean(text);var period=getPeriod();var result='';for(var s=0;s<t.length;s+=period){var block=t.slice(s,s+period);var seq=[];for(var i=0;i<block.length;i++){var p=pos(block.charAt(i));seq.push(p[0]);seq.push(p[1]);}var half=Math.ceil(seq.length/2);for(var j=0;j<half;j++){result+=letter(seq[j],seq[j+half]);}}return result;}
+function run(enc){err.textContent='';status.textContent='';if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}var cleaned=clean(input.value);if(!cleaned){err.textContent='No letters A to Z found. J is treated as I.';out.value='';return;}out.value=enc?encryptText(cleaned):decryptText(cleaned);status.textContent=enc?'Encrypted with Bifid cipher, period '+getPeriod()+'.':'Decrypted with Bifid cipher, period '+getPeriod()+'.';}
+document.getElementById('encryptBifid').addEventListener('click',function(){run(true);});
+document.getElementById('decryptBifid').addEventListener('click',function(){run(false);});
+document.getElementById('copyBifid').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();document.execCommand('copy');status.textContent='Result copied.';});
+document.getElementById('useBifidResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result moved to input.';input.focus();});
+document.getElementById('clearBifid').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
