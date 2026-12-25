@@ -3436,3 +3436,64 @@ keyInput.addEventListener('input',function(){err.textContent='';status.textConte
 })();
 </script>
 </section>
+
+<section>
+<h2>Trithemius cipher</h2>
+<p>Encrypt or decrypt text with the Trithemius cipher, a progressive-shift cipher. The shift increases by 1 for each letter: the first letter is shifted by the starting shift (default 0), the second by 1 more, and so on, wrapping after Z. Non-letters are unchanged and do not advance the shift, and case is preserved. Example: HELLO with starting shift 0 gives HFNOS.</p>
+<label for="trithemiusText">Text</label>
+<textarea id="trithemiusText" placeholder="Type or paste text, for example HELLO"></textarea>
+<label for="trithemiusStart">Starting shift (0-25)</label>
+<input id="trithemiusStart" type="number" min="0" max="25" step="1" value="0">
+<div>
+<button id="encodeTrithemius" type="button">Encode</button>
+<button id="decodeTrithemius" type="button">Decode</button>
+<button id="copyTrithemius" type="button">Copy result</button>
+<button id="useTrithemiusResult" type="button">Use result</button>
+<button id="clearTrithemius" type="button">Clear</button>
+</div>
+<label for="trithemiusOut">Result</label>
+<textarea id="trithemiusOut" readonly placeholder="Result will appear here"></textarea>
+<p id="trithemiusError"></p>
+<p id="trithemiusStatus"></p>
+<p>Characters: <span id="trithemiusChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('trithemiusText');
+var startInput=document.getElementById('trithemiusStart');
+var out=document.getElementById('trithemiusOut');
+var status=document.getElementById('trithemiusStatus');
+var err=document.getElementById('trithemiusError');
+var chars=document.getElementById('trithemiusChars');
+function transform(text,start,enc){
+var shift=start,res='';
+for(var i=0;i<text.length;i++){
+var ch=text.charAt(i);
+var up=ch.toUpperCase();
+if(up<'A'||up>'Z'){res+=ch;continue;}
+var delta=enc?shift:-shift;
+var c=(((up.charCodeAt(0)-65+delta)%26)+26)%26;
+var outCh=String.fromCharCode(c+65);
+res+=(ch===up.toLowerCase()&&ch!==up)?outCh.toLowerCase():outCh;
+shift=(shift+1)%26;
+}
+return res;
+}
+function run(enc){
+err.textContent='';status.textContent='';
+if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}
+var start=Number(startInput.value);
+if(!Number.isInteger(start)||start<0||start>25){err.textContent='Enter a starting shift between 0 and 25.';out.value='';startInput.focus();return;}
+out.value=transform(input.value,start,enc);
+if(enc){status.textContent='Encoded with Trithemius cipher, starting shift '+start+'.';}
+else{status.textContent='Decoded with Trithemius cipher, starting shift '+start+'.';}
+}
+document.getElementById('encodeTrithemius').addEventListener('click',function(){run(true);});
+document.getElementById('decodeTrithemius').addEventListener('click',function(){run(false);});
+document.getElementById('copyTrithemius').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Encode or decode some text first, then copy the result.';return;}out.select();document.execCommand('copy');status.textContent='Copied Trithemius cipher result to clipboard.';});
+document.getElementById('useTrithemiusResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Encode or decode some text first, then use the result.';return;}input.value=out.value;chars.textContent=input.value.length;});
+document.getElementById('clearTrithemius').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';startInput.value='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+startInput.addEventListener('input',function(){err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
