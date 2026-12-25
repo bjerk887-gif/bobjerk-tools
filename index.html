@@ -677,3 +677,38 @@ calc();
 })();
 </script>
 </section>
+
+<section id="slug-generator">
+<h2>Slug generator</h2>
+<p>Turn titles into URL-friendly slugs locally in your browser - nothing is uploaded.</p>
+<p><label for="slugInput">Text to slugify</label><br><textarea id="slugInput" rows="3" cols="60">Hello World! This is a Test</textarea></p>
+<p><label for="slugSep">Separator</label> <select id="slugSep"><option value="-" selected>Hyphen (-)</option><option value="_">Underscore (_)</option></select> <label><input type="checkbox" id="slugLower" checked> Lowercase</label> <label for="slugMax">Max length (0 = unlimited)</label> <input type="number" id="slugMax" min="0" step="1" value="0"></p>
+<p><label for="slugOutput">Slug</label><br><textarea id="slugOutput" rows="2" cols="60" readonly></textarea></p>
+<p><button type="button" id="slugCopy">Copy slug</button> <button type="button" id="slugClear">Clear</button></p>
+<p class="count" id="slugStatus" role="status" aria-live="polite"></p>
+<p id="slugError" class="error" role="alert"></p>
+<script>
+(function(){
+var input=document.getElementById('slugInput'),sep=document.getElementById('slugSep'),lower=document.getElementById('slugLower'),max=document.getElementById('slugMax'),out=document.getElementById('slugOutput'),status=document.getElementById('slugStatus'),err=document.getElementById('slugError');
+function slugify(){
+err.textContent='';status.textContent='';
+var s=sep.value;
+var v=input.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+if(lower.checked)v=v.toLowerCase();
+var esc=s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+var re=new RegExp('[^a-zA-Z0-9]+','g');
+v=v.replace(re,s);
+v=v.replace(new RegExp('^'+esc+'+|'+esc+'+$','g'),'');
+var m=parseInt(max.value,10);
+if(isFinite(m)&&m>0&&v.length>m){v=v.slice(0,m);v=v.replace(new RegExp(esc+'+$'),'');}
+out.value=v;
+status.textContent=v?('Slug generated locally ('+v.length+' characters). Nothing was uploaded.'):'Enter text to generate a slug.';
+}
+[input,sep,max].forEach(function(el){el.addEventListener('input',slugify);el.addEventListener('change',slugify);});
+lower.addEventListener('change',slugify);
+document.getElementById('slugCopy').addEventListener('click',function(){if(!out.value){err.textContent='Nothing to copy yet.';return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Slug copied to clipboard.';},function(){err.textContent='Copy failed - select the slug and copy manually.';});}else{out.select();document.execCommand('copy');status.textContent='Slug copied to clipboard.';}});
+document.getElementById('slugClear').addEventListener('click',function(){input.value='';max.value='0';slugify();input.focus();});
+slugify();
+})();
+</script>
+</section>
