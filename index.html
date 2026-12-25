@@ -2355,3 +2355,79 @@ update();
 })();
 </script>
 </section>
+
+<section aria-labelledby="tapCodeHeading">
+<h2 id="tapCodeHeading">TapCode (knock code)</h2>
+<p>TapCode is the prison knock code written on a 5 by 5 grid. Each letter is knocked as two groups: taps for its row, a pause, then taps for its column. A longer pause separates letters, and <code>/</code> separates words. J is knocked as I.</p>
+<pre id="tapGrid">  1 2 3 4 5
+1 A B C D E
+2 F G H I K
+3 L M N O P
+4 Q R S T U
+5 V W X Y Z</pre>
+<p>Example: HELLO = H(2,4) E(1,5) L(3,1) L(3,1) O(3,3), knocked as: &#8226;&#8226; &#8226;&#8226;&#8226;&#8226; &nbsp;&#8226; &#8226;&#8226;&#8226;&#8226;&#8226; &nbsp;&#8226;&#8226;&#8226; &#8226; &nbsp;&#8226;&#8226;&#8226; &#8226; &nbsp;&#8226;&#8226;&#8226; &#8226;&#8226;&#8226;</p>
+<label for="tapText">Text or tap code</label>
+<textarea id="tapText" placeholder="Type text to knock, or paste tap dots / digits 24 15 31 31 33 to decode"></textarea>
+<button id="tapEncode" type="button">Encode to taps</button>
+<button id="tapDecode" type="button">Decode taps</button>
+<button id="copyTap" type="button">Copy result</button>
+<button id="useTapResult" type="button">Use result as input</button>
+<button id="clearTap" type="button">Clear</button>
+<label for="tapOut">Result</label>
+<textarea id="tapOut" readonly placeholder="Result will appear here"></textarea>
+<p id="tapPairs"></p>
+<p id="tapError"></p>
+<p id="tapStatus"></p>
+<p>Characters: <span id="tapChars">0</span></p>
+<h3>Knock pad</h3>
+<p>Tap the knock button for each knock. Press End row for the pause between row and column taps, then End letter for the longer pause. Decoded letters appear as you knock.</p>
+<button id="tapKnock" type="button">Knock / tap</button>
+<button id="tapRowBreak" type="button">End row (pause)</button>
+<button id="tapLetterBreak" type="button">End letter</button>
+<button id="tapWordBreak" type="button">Word break</button>
+<button id="tapKnockClear" type="button">Clear knock pad</button>
+<button id="tapPlay" type="button">Play knocked taps</button>
+<p>Current group taps: <span id="tapKnockCount">0</span></p>
+<p>Knocked so far: <span id="tapKnockSeq"></span></p>
+<label for="tapKnockOut">Knock pad decoded text</label>
+<textarea id="tapKnockOut" readonly placeholder="Knocked letters will appear here"></textarea>
+<p id="tapKnockError"></p>
+<script>
+(function(){
+var input=document.getElementById('tapText');
+var out=document.getElementById('tapOut');
+var status=document.getElementById('tapStatus');
+var err=document.getElementById('tapError');
+var chars=document.getElementById('tapChars');
+var pairsEl=document.getElementById('tapPairs');
+var grid=['ABCDE','FGHIK','LMNOP','QRSTU','VWXYZ'];
+function pos(ch){for(var r=0;r<5;r++){var c=grid[r].indexOf(ch);if(c>=0)return[r+1,c+1];}return null;}
+function dots(n){var s='';for(var i=0;i<n;i++)s+='\u2022';return s;}
+function pairsFor(text){var words=text.toUpperCase().replace(/J/g,'I').split(/\s+/);var all=[];for(var w=0;w<words.length;w++){var word=words[w].replace(/[^A-Z]/g,'');if(!word)continue;var ps=[];for(var i=0;i<word.length;i++){var p=pos(word.charAt(i));if(p)ps.push(p[0]+''+p[1]);}all.push(ps.join(' '));}return all.join('  /  ');}
+function encodeText(text){var words=text.toUpperCase().replace(/J/g,'I').split(/\s+/);var outWords=[];for(var w=0;w<words.length;w++){var word=words[w].replace(/[^A-Z]/g,'');if(!word)continue;var letters=[];for(var i=0;i<word.length;i++){var p=pos(word.charAt(i));if(p)letters.push(dots(p[0])+' '+dots(p[1]));}outWords.push(letters.join('  '));}return outWords.join(' / ');}
+function decodeTaps(raw){var s=raw.replace(/[\u00b7\u2022\u25cf]/g,'.');var words=s.split('/');var result='';for(var w=0;w<words.length;w++){var wordText=words[w].trim();if(!wordText)continue;var letters=wordText.split(/\s{2,}|\n+/);for(var i=0;i<letters.length;i++){var groups=letters[i].trim().split(/\s+/).filter(function(g){return g.length>0;});if(groups.length!==2)return{error:'Each letter needs two tap groups (row, then column), separated by a space. Letters are separated by two spaces.'};var r=groups[0].replace(/[^.]/g,'').length;var c=groups[1].replace(/[^.]/g,'').length;if(r<1||r>5||c<1||c>5)return{error:'Tap groups must have between 1 and 5 taps.'};result+=grid[r-1].charAt(c-1);}if(w<words.length-1)result+=' ';}return{text:result};}
+function decodeDigits(raw){var digits=raw.replace(/[^1-5]/g,'');if(!digits||digits.length%2!==0)return{error:'Decode needs an even number of digits from 1 to 5, for example 24 15 31 31 33.'};var res='';for(var i=0;i<digits.length;i+=2){res+=grid[parseInt(digits.charAt(i),10)-1].charAt(parseInt(digits.charAt(i+1),10)-1);}return{text:res};}
+function run(enc){err.textContent='';status.textContent='';if(!input.value){err.textContent='Type or paste some text first.';out.value='';pairsEl.textContent='';return;}if(enc){var text=input.value.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');if(!text){err.textContent='No letters A-Z found to encode.';out.value='';pairsEl.textContent='';return;}out.value=encodeText(input.value);pairsEl.textContent='Row/column pairs: '+pairsFor(input.value);status.textContent='Encoded locally in your browser as TapCode knocks.';}else{var raw=input.value;var dec;if(/[\u2022.]/.test(raw.replace(/\s/g,'').replace(/[^.\u2022]/g,''))&&/[\u2022.]/.test(raw)){dec=decodeTaps(raw);}else if(/^[0-9\s]+$/.test(raw.trim())){dec=decodeDigits(raw);}else{dec=decodeTaps(raw);}if(dec.error){err.textContent=dec.error;out.value='';pairsEl.textContent='';return;}out.value=dec.text;pairsEl.textContent='Row/column pairs: '+pairsFor(dec.text);status.textContent='Decoded locally in your browser from TapCode knocks.';}}
+document.getElementById('tapEncode').addEventListener('click',function(){run(true);});
+document.getElementById('tapDecode').addEventListener('click',function(){run(false);});
+document.getElementById('copyTap').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value);}else{document.execCommand('copy');}status.textContent='Copied the TapCode result.';});
+document.getElementById('useTapResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;status.textContent='Result copied into the input box.';input.focus();});
+document.getElementById('clearTap').addEventListener('click',function(){input.value='';out.value='';pairsEl.textContent='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+var cur=0,groups=[],knocked='',seq=[];
+var countEl=document.getElementById('tapKnockCount');
+var seqEl=document.getElementById('tapKnockSeq');
+var knockOut=document.getElementById('tapKnockOut');
+var knockErr=document.getElementById('tapKnockError');
+function showSeq(){var parts=seq.slice();var pending='';if(groups.length)pending=groups.map(function(n){return dots(n);}).join(' ');if(cur>0){pending=(pending?pending+' ':'')+dots(cur);}if(pending)parts.push(pending);seqEl.textContent=parts.join('  ');countEl.textContent=cur;knockOut.value=knocked;}
+function beep(){try{var Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;if(!beep.ctx)beep.ctx=new Ctx();var o=beep.ctx.createOscillator();var g=beep.ctx.createGain();o.frequency.value=180;g.gain.value=0.15;o.connect(g);g.connect(beep.ctx.destination);o.start();o.stop(beep.ctx.currentTime+0.08);}catch(e){}}
+document.getElementById('tapKnock').addEventListener('click',function(){knockErr.textContent='';if(cur>=5){knockErr.textContent='A group can have at most 5 taps. Press End row or End letter.';return;}cur++;beep();showSeq();});
+document.getElementById('tapRowBreak').addEventListener('click',function(){knockErr.textContent='';if(cur===0){knockErr.textContent='Knock at least one tap before ending the row.';return;}if(groups.length>=2){knockErr.textContent='This letter already has two groups. Press End letter.';return;}groups.push(cur);cur=0;showSeq();});
+document.getElementById('tapLetterBreak').addEventListener('click',function(){knockErr.textContent='';if(cur>0){if(groups.length>=2){knockErr.textContent='This letter already has two groups. Press End letter without knocking more.';return;}groups.push(cur);cur=0;}if(groups.length!==2){knockErr.textContent='A letter needs two tap groups: knock the row taps, End row, knock the column taps, then End letter.';return;}var letter=grid[groups[0]-1].charAt(groups[1]-1);knocked+=letter;seq.push(dots(groups[0])+' '+dots(groups[1]));groups=[];showSeq();});
+document.getElementById('tapWordBreak').addEventListener('click',function(){knockErr.textContent='';if(cur>0||groups.length){knockErr.textContent='Finish the current letter with End letter before a word break.';return;}if(knocked&&knocked.charAt(knocked.length-1)!==' '){knocked+=' ';seq.push('/');showSeq();}});
+document.getElementById('tapKnockClear').addEventListener('click',function(){cur=0;groups=[];knocked='';seq=[];knockErr.textContent='';showSeq();});
+document.getElementById('tapPlay').addEventListener('click',function(){knockErr.textContent='';if(!knocked.trim()){knockErr.textContent='Knock some letters first, then press Play knocked taps.';return;}var enc=encodeText(knocked);var words=enc.split(' / ');var delay=0;for(var w=0;w<words.length;w++){var letters=words[w].split('  ');for(var i=0;i<letters.length;i++){var gs=letters[i].split(' ');for(var g=0;g<gs.length;g++){for(var t=0;t<gs[g].length;t++){(function(d){setTimeout(beep,d);})(delay);delay+=220;}delay+=420;}delay+=500;}delay+=700;}status.textContent='Playing knocked taps for: '+knocked;});
+showSeq();
+})();
+</script>
+</section>
