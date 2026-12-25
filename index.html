@@ -2475,3 +2475,48 @@ input.addEventListener('input',function(){chars.textContent=input.value.length;e
 })();
 </script>
 </section>
+
+<section>
+<h2>Trifid cipher</h2>
+<p>Fractionated cipher using a 3 by 3 by 3 cube (27 symbols: A-Z and .). Each symbol becomes layer, row and column coordinates (1-3). Within each period block, write all layers first, then all rows, then all columns, and regroup into triples to read off ciphertext symbols. Runs entirely in your browser — nothing is uploaded.</p>
+<p>Cube: Layer 1: ABC / DEF / GHI. Layer 2: JKL / MNO / PQR. Layer 3: STU / VWX / YZ.</p>
+<p>Example with period 5: HELLO encrypts to BOJN. and decrypting BOJN. returns HELLO.</p>
+<label for="trifidText">Text</label>
+<textarea id="trifidText" placeholder="Type text to encrypt, or Trifid ciphertext to decrypt, e.g. HELLO"></textarea>
+<label for="trifidPeriod">Period (block size)</label>
+<input id="trifidPeriod" type="number" value="5" min="1" max="25">
+<button id="encryptTrifid" type="button">Encrypt</button>
+<button id="decryptTrifid" type="button">Decrypt</button>
+<button id="copyTrifid" type="button">Copy result</button>
+<button id="useTrifidResult" type="button">Use result as input</button>
+<button id="clearTrifid" type="button">Clear</button>
+<label for="trifidOut">Result</label>
+<textarea id="trifidOut" readonly placeholder="Result will appear here"></textarea>
+<p id="trifidError"></p>
+<p id="trifidStatus"></p>
+<p>Characters: <span id="trifidChars">0</span></p>
+<script>
+(function(){
+var input=document.getElementById('trifidText');
+var periodEl=document.getElementById('trifidPeriod');
+var out=document.getElementById('trifidOut');
+var status=document.getElementById('trifidStatus');
+var err=document.getElementById('trifidError');
+var chars=document.getElementById('trifidChars');
+var alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ.';
+function coords(ch){var idx=alphabet.indexOf(ch);if(idx<0)return null;var layer=Math.floor(idx/9)+1;var rem=idx%9;return[layer,Math.floor(rem/3)+1,(rem%3)+1];}
+function letter(l,r,c){var idx=(l-1)*9+(r-1)*3+(c-1);return alphabet.charAt(idx);}
+function clean(text){return text.toUpperCase().replace(/[^A-Z.]/g,'');}
+function getPeriod(){var p=parseInt(periodEl.value,10);if(!p||p<1)p=5;if(p>25)p=25;return p;}
+function encryptText(text){var t=clean(text);var period=getPeriod();var result='';for(var s=0;s<t.length;s+=period){var block=t.slice(s,s+period);var layers=[],rows=[],cols=[];for(var i=0;i<block.length;i++){var co=coords(block.charAt(i));layers.push(co[0]);rows.push(co[1]);cols.push(co[2]);}var flat=layers.concat(rows,cols);for(var j=0;j<flat.length;j+=3){result+=letter(flat[j],flat[j+1],flat[j+2]);}}return result;}
+function decryptText(text){var t=clean(text);var period=getPeriod();var result='';for(var s=0;s<t.length;s+=period){var block=t.slice(s,s+period);var flat=[];for(var i=0;i<block.length;i++){var co=coords(block.charAt(i));flat.push(co[0]);flat.push(co[1]);flat.push(co[2]);}var n=block.length;for(var j=0;j<n;j++){result+=letter(flat[j],flat[n+j],flat[2*n+j]);}}return result;}
+function run(enc){err.textContent='';status.textContent='';if(!input.value.trim()){err.textContent='Type or paste some text first.';out.value='';return;}var cleaned=clean(input.value);if(!cleaned){err.textContent='No usable characters. Use letters A-Z (a full stop . is also allowed).';out.value='';return;}out.value=enc?encryptText(input.value):decryptText(input.value);status.textContent=(enc?'Encrypted':'Decrypted')+' locally with period '+getPeriod()+'. Nothing was uploaded.';}
+document.getElementById('encryptTrifid').addEventListener('click',function(){run(true);});
+document.getElementById('decryptTrifid').addEventListener('click',function(){run(false);});
+document.getElementById('copyTrifid').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to copy yet. Type some text first.';return;}out.select();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(out.value).then(function(){status.textContent='Copied to clipboard.';},function(){status.textContent='Selected result — copy it manually.';});}else{document.execCommand('copy');status.textContent='Copied to clipboard.';}});
+document.getElementById('useTrifidResult').addEventListener('click',function(){err.textContent='';status.textContent='';if(!out.value){err.textContent='Nothing to use yet. Type some text first.';return;}input.value=out.value;chars.textContent=input.value.length;out.value='';input.focus();});
+document.getElementById('clearTrifid').addEventListener('click',function(){input.value='';out.value='';err.textContent='';status.textContent='';chars.textContent='0';input.focus();});
+input.addEventListener('input',function(){chars.textContent=input.value.length;err.textContent='';status.textContent='';});
+})();
+</script>
+</section>
