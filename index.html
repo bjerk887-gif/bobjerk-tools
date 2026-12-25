@@ -1321,3 +1321,95 @@ generate();
 })();
 </script>
 </section>
+
+<section id="word-frequency" aria-labelledby="wfHeading">
+<h2 id="wfHeading">Word frequency</h2>
+<p>Paste or type text to count how often each word appears. Everything runs locally in your browser — nothing is uploaded.</p>
+<label for="wfInput">Text</label>
+<textarea id="wfInput" rows="8" placeholder="Paste your text here..."></textarea>
+<p>
+<label><input id="wfCaseSensitive" type="checkbox"> Case sensitive</label>
+<label for="wfSort">Sort by</label>
+<select id="wfSort">
+<option value="freq" selected>Frequency (high to low)</option>
+<option value="alpha">Alphabetical</option>
+<option value="first">First appearance</option>
+</select>
+<label for="wfMin">Minimum count</label>
+<input id="wfMin" type="number" min="1" step="1" value="1">
+</p>
+<p>
+<button id="wfCount" type="button">Count words</button>
+<button id="wfCopy" type="button">Copy results</button>
+<button id="wfDownload" type="button">Download .csv</button>
+<button id="wfClear" type="button">Clear</button>
+</p>
+<p>Words: <span id="wfTotal">0</span> · Unique words: <span id="wfUnique">0</span> · Characters: <span id="wfChars">0</span></p>
+<label for="wfOutput">Result</label>
+<textarea id="wfOutput" rows="10" readonly placeholder="Word counts will appear here"></textarea>
+<p id="wfError" role="alert" style="color:#b00020"></p>
+<p id="wfStatus" class="ok" role="status" aria-live="polite"></p>
+<script>
+(function(){
+var input=document.getElementById('wfInput');
+var caseEl=document.getElementById('wfCaseSensitive');
+var sortEl=document.getElementById('wfSort');
+var minEl=document.getElementById('wfMin');
+var output=document.getElementById('wfOutput');
+var err=document.getElementById('wfError');
+var status=document.getElementById('wfStatus');
+var totalEl=document.getElementById('wfTotal');
+var uniqueEl=document.getElementById('wfUnique');
+var charsEl=document.getElementById('wfChars');
+if(!input||!caseEl||!sortEl||!minEl||!output)return;
+function csvCell(v){var s=String(v);if(/[\",\n]/.test(s))return'"'+s.replace(/"/g,'""')+'"';return s;}
+function count(){
+err.textContent='';status.textContent='';
+var text=input.value;
+charsEl.textContent=text.length;
+if(!text.trim()){err.textContent='Enter or paste some text first, then count the words.';output.value='';totalEl.textContent='0';uniqueEl.textContent='0';return;}
+var min=Number(minEl.value);
+if(!isFinite(min)||Math.floor(min)!==min||min<1){err.textContent='Minimum count must be a whole number of 1 or more.';return;}
+var matches=text.match(/[\p{L}\p{N}][\p{L}\p{N}'\u2019-]*/gu)||[];
+var counts={},order=[],total=0;
+matches.forEach(function(raw){
+var word=raw.replace(/['\u2019-]+$/g,'');
+if(!word)return;
+var key=caseEl.checked?word:word.toLowerCase();
+total++;
+if(!Object.prototype.hasOwnProperty.call(counts,key)){counts[key]=0;order.push(key);}
+counts[key]++;
+});
+if(total===0){err.textContent='No words were found in that text.';output.value='';totalEl.textContent='0';uniqueEl.textContent='0';return;}
+var entries=order.map(function(w,i){return{word:w,count:counts[w],first:i};}).filter(function(e){return e.count>=min;});
+if(sortEl.value==='alpha'){entries.sort(function(a,b){return a.word.localeCompare(b.word)||a.first-b.first;});}
+else if(sortEl.value==='first'){entries.sort(function(a,b){return a.first-b.first;});}
+else{entries.sort(function(a,b){return b.count-a.count||a.word.localeCompare(b.word)||a.first-b.first;});}
+totalEl.textContent=total;
+uniqueEl.textContent=order.length;
+var lines=['Word\tCount\tShare'];
+entries.forEach(function(e){var pct=(e.count/total*100).toFixed(2)+'%';lines.push(e.word+'\t'+e.count+'\t'+pct);});
+output.value=lines.join('\n');
+status.textContent='Counted '+total+' word(s): '+order.length+' unique, '+entries.length+' shown. Nothing was uploaded.';
+}
+function download(){
+if(!output.value){err.textContent='Count some words first, then download the result.';return;}
+var rows=[['word','count','percent']];
+output.value.split('\n').slice(1).forEach(function(line){var p=line.split('\t');if(p.length>=3)rows.push([p[0],p[1],p[2].replace('%','')]);});
+var csv=rows.map(function(r){return r.map(csvCell).join(',');}).join('\n');
+var blob=new Blob([csv],{type:'text/csv'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='word-frequency.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+status.textContent='Downloaded word-frequency.csv.';
+}
+document.getElementById('wfCount').addEventListener('click',count);
+document.getElementById('wfCopy').addEventListener('click',function(){
+if(!output.value){err.textContent='Count some words first, then copy the result.';return;}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(output.value).then(function(){status.textContent='Result copied.';},function(){err.textContent='Copy failed. Select the result text and copy it manually.';});}
+else{err.textContent='Copy is not available in this browser. Select the result text and copy it manually.';}
+});
+document.getElementById('wfDownload').addEventListener('click',download);
+document.getElementById('wfClear').addEventListener('click',function(){input.value='';output.value='';err.textContent='';status.textContent='';totalEl.textContent='0';uniqueEl.textContent='0';charsEl.textContent='0';minEl.value='1';sortEl.value='freq';caseEl.checked=false;input.focus();});
+input.addEventListener('input',function(){charsEl.textContent=input.value.length;});
+[sortEl,minEl,caseEl].forEach(function(el){el.addEventListener('change',function(){if(input.value.trim())count();});});
+})();
+</script>
+</section>
