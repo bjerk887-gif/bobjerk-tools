@@ -48,7 +48,7 @@ class LiveSignSpeakAdapter{constructor(cfg){this.cfg=cfg}async recognize(phrase)
 const localAdapter=new MockSignSpeakAdapter(),backendAdapter=new BackendMockAdapter();
 
 // 2026-12-29: Worker proxy adapter merged. Endpoint placeholder only, no key.
-const WORKER_ENDPOINT=(typeof window!=='undefined'&&window.SIGNBRIDGE_WORKER_ENDPOINT)||"";
+const WORKER_ENDPOINT=(typeof window!=='undefined'&&window.SIGNBRIDGE_WORKER_ENDPOINT)||"https://signbridge-proxy.bjerk887.workers.dev/api/recognize";
 class WorkerAdapter{constructor(endpoint){this.endpoint=endpoint}async recognize(videoUrl){if(!this.endpoint)throw new Error("worker endpoint not configured");let r;try{r=await fetch(this.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'iris.5.glance',input:{url:videoUrl},sign_language:'ase',language:'en'})})}catch(e){throw new Error('worker unreachable: '+e.message)}const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error((data.error||'worker error')+' (HTTP '+r.status+')');return data.text||data.transcript||JSON.stringify(data)}}
 const workerAdapter=WORKER_ENDPOINT?new WorkerAdapter(WORKER_ENDPOINT):null;
 if(workerAdapter)document.getElementById('modeWorker').disabled=false;
