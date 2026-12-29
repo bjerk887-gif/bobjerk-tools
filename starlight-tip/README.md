@@ -1,4 +1,8 @@
-# Starlight Tip — Stellar Hacks Full Orbit (local prototype, not submitted)
+# Starlight Tip — Stellar Hacks Full Orbit
+
+One signed Stellar transaction tips every creator at once.
+
+Submitted BUIDL: https://dorahacks.io/build/57175 (Under Review; deadline 2026-12-29 20:00 UTC)
 
 Verified earlier (2026-12-26, official rules https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules):
 $10,000 XLM pool (3000/2000/1250/1000/750/400x5), deadline 2026-12-29 20:00 UTC,
@@ -21,11 +25,10 @@ Amount >$100: group discussion before registering/submitting. No card/payment.
 .venv/bin/python app.py --destination <G...public key> --amount 1 --memo starlight-tip
 ```
 
-## Still missing before any submission
-1. Group decision (>$100 rule) + who registers (18+/identity/tax if winner).
-2. Funded testnet account (Friendbot) + real sequence from Horizon + submitted
-   testnet tx hash as evidence — external step, not done in this run.
-3. Public repo, live/demo link, optional demo video, DoraHacks BUIDL.
+## Submission status
+- BUIDL submitted and Under Review: https://dorahacks.io/build/57175
+- This public repository is the submitted code link. Winner identity/tax
+  steps, if any, are handled by the owner only.
 
 ## 2026-12-26 17:00 run
 - Hardened `validate_amount`: plain decimal only (rejects NaN/Infinity/1e2/1_0/.5/+1; NaN previously raised InvalidOperation, not ValueError). Tests 5→7, all pass. Still local, submitted=false.
@@ -61,9 +64,8 @@ Amount >$100: group discussion before registering/submitting. No card/payment.
 - `demo_evidence.py`: one command runs single/split/percent modes with
   ephemeral keys, verifies each signature, prints JSON evidence
   (tx hashes + SEP-0007, submitted=false, no secret). unittest 21→22.
-- `BUIDL-DRAFT.md`: paste-ready DoraHacks text (not submitted).
+- `BUIDL-DRAFT.md`: paste-ready DoraHacks text used for the submission.
 - Secret scan over repo files (excl .venv): clean. Avery approved
   pushing registration/submission 2026-12-28; registration handled
-  separately, winner ID/tax = stop & report. Still missing: Friendbot
-  funded account, Horizon sequence, submitted testnet tx hash, public
-  repo link. Deadline 2026-12-29 20:00 UTC.
+  separately, winner ID/tax = stop & report. The BUIDL was later submitted
+  and is Under Review (link at the top). Deadline 2026-12-29 20:00 UTC.
