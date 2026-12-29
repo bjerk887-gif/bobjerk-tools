@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignBridge Counter — IRIS Sign-Speak demo (local)</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0b0f;color:#fff;margin:0;padding:20px}h1{font-size:28px}.caption{font-size:56px;line-height:1.15;background:#fff;color:#000;border-radius:16px;padding:24px;min-height:130px;margin:16px 0}button{font-size:20px;padding:14px 18px;margin:6px;border-radius:12px;border:3px solid #ffd60a;background:#1c1c22;color:#fff;cursor:pointer}button:focus,input:focus{outline:4px solid #4cc9f0}input{font-size:22px;padding:14px;width:min(640px,90%)}video{width:min(640px,100%);border-radius:16px;background:#222}.note{color:#cfd8dc;max-width:760px}</style></head>
+<body><h1>SignBridge Counter</h1>
+<p id="modeBanner" role="status" style="font-size:22px;font-weight:700;border:3px solid #ffd60a;border-radius:12px;padding:12px 16px">Mode: MOCK (local) — no real Sign-Speak API is called.</p>
+<fieldset class="note"><legend>Recognition mode</legend>
+<label><input type="radio" name="mode" id="modeMock" checked> Mock (in-page, no network)</label><br>
+<label><input type="radio" name="mode" id="modeBackend"> Backend mock (<code>POST /api/recognize</code>, same origin; start <code>python3 server.py</code> first)</label><br>
+<label><input type="radio" name="mode" id="modeLive" disabled> Live Sign-Speak API (needs injected <code>config.js</code>)</label>
+</fieldset>
+<p class="note">Deaf customer signs to the camera; Sign-Speak turns ASL into text for staff. Staff types back; the reply shows as a large high-contrast caption. No API key is embedded in this page: live mode reads its endpoint and key from an injected <code>config.js</code> (see <code>config.example.js</code>) that is never committed.</p>
+<video id="cam" autoplay muted playsinline aria-label="Camera preview"></video><br>
+<button id="camBtn">Start camera (local preview only)</button>
+<div class="caption" id="caption" aria-live="polite">Tap a phrase, or sign to the camera.</div>
+<div role="group" aria-label="Common phrases">
+<button data-phrase="One latte, less sugar, please.">☕ Latte, less sugar</button>
+<button data-phrase="A table for two, please.">Table for two</button>
+<button data-phrase="Where is the restroom?">Restroom?</button>
+<button data-phrase="Thank you, that is all.">Thank you</button>
+<button data-phrase="Please write it down for me.">Please write it down</button>
+</div>
+<h2>Staff reply</h2>
+<input id="reply" placeholder="Type reply for customer" aria-label="Staff reply">
+<button id="show">Show large caption</button>
+<h2>Conversation</h2><ol id="log"></ol>
+<button id="exportBtn">Download transcript (.txt, local only)</button>
+<button id="clearBtn">Clear conversation</button>
+<button id="sizeBtn" aria-pressed="true">Caption size: large</button>
+<button id="camStopBtn" disabled>Stop camera</button>
+<p class="note">Keyboard: press 1–5 for the common phrases above.</p>
+<script src="config.js"></script>
+<script>
+// Adapter boundary: real integration implements recognize(frame)->Promise<string>
+// via a backend proxy so the Sign-Speak key never ships in the frontend.
+class MockSignSpeakAdapter{async recognize(phrase){return phrase}}
+// 2026-12-27 17:00: optional same-origin backend mock. The fetch target is a
+// relative path only, so the page can never call an external host; the real
+// Sign-Speak call will live behind this backend once an account is approved.
+class BackendMockAdapter{async recognize(phrase){const r=await fetch('/api/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phrase})});const data=await r.json();if(!r.ok||data.mode!=='mock')throw new Error(data.error||('backend HTTP '+r.status));return data.text}}
+// 2026-12-28: live-API-ready. Endpoint+key come only from injected config.js
+// (window.SIGNBRIDGE_CONFIG, never committed, key never in this file/chat).
+// recognizePath/body shape are placeholders to confirm against the API docs
+// once an account is approved; until then live mode stays disabled.
+const CFG=(typeof window!=='undefined'&&window.SIGNBRIDGE_CONFIG)||null;
+class LiveSignSpeakAdapter{constructor(cfg){this.cfg=cfg}async recognize(phrase){const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),this.cfg.timeoutMs||10000);let r;try{r=await fetch(this.cfg.apiBase+(this.cfg.recognizePath||'/recognize'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.apiKey},body:JSON.stringify({phrase}),signal:ctl.signal})}catch(e){if(e.name==='AbortError')throw new Error('live timeout after '+(this.cfg.timeoutMs||10000)+'ms');throw e}finally{clearTimeout(timer)}const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error((data.error||'live error')+' (HTTP '+r.status+')');return data.text||data.transcript||JSON.stringify(data)}}
+const localAdapter=new MockSignSpeakAdapter(),backendAdapter=new BackendMockAdapter();
+const liveAdapter=(CFG&&CFG.apiBase&&CFG.apiKey)?new LiveSignSpeakAdapter(CFG):null;
+const banner=document.getElementById('modeBanner');
+function currentMode(){if(document.getElementById('modeLive').checked)return'live';if(document.getElementById('modeBackend').checked)return'backend';return'mock'}
+function refreshBanner(){const m=currentMode();banner.textContent=m==='live'?'Mode: LIVE — calling the real Sign-Speak API via injected config.':m==='backend'?'Mode: BACKEND MOCK — same-origin /api/recognize, no real Sign-Speak API is called.':'Mode: MOCK (local) — no real Sign-Speak API is called.'}
+if(liveAdapter){document.getElementById('modeLive').disabled=false;if(CFG.mode==='live')document.getElementById('modeLive').checked=true}
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',refreshBanner));refreshBanner();
+const caption=document.getElementById('caption'),log=document.getElementById('log');
+function show(text,who){caption.textContent=text;const li=document.createElement('li');const ts=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});li.textContent='['+ts+'] '+who+': '+text;log.appendChild(li)}
+document.querySelectorAll('[data-phrase]').forEach(b=>b.onclick=async()=>{const m=currentMode();const adapter=m==='live'?liveAdapter:m==='backend'?backendAdapter:localAdapter;const label=m==='live'?', live API':m==='backend'?', backend mock':', local mock';try{show(await adapter.recognize(b.dataset.phrase),'Customer (ASL→text'+label+')')}catch(e){show(m+' mode unavailable ('+e.message+') — showing phrase from local mock instead.','System');show(await localAdapter.recognize(b.dataset.phrase),'Customer (ASL→text, local mock)')}});
+document.getElementById('show').onclick=()=>{const v=document.getElementById('reply').value.trim();if(v)show(v,'Staff')};
+document.getElementById('reply').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('show').click()});
+let camStream=null;document.getElementById('camBtn').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:true});camStream=s;document.getElementById('cam').srcObject=s;document.getElementById('camStopBtn').disabled=false;show('Camera on. Signing recognition is mocked in this local build.','System')}catch(e){show('Camera unavailable — phrase buttons still work.','System')}};
+// 2026-12-27 04:00: explicit camera stop (privacy/off switch for counter use).
+document.getElementById('camStopBtn').onclick=()=>{if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}document.getElementById('cam').srcObject=null;document.getElementById('camStopBtn').disabled=true;show('Camera off. Phrase buttons still work.','System')};
+// Local-only transcript export (2026-12-26 17:00 run): Blob download, nothing uploaded.
+document.getElementById('exportBtn').onclick=()=>{const lines=[...log.children].map(li=>li.textContent);const blob=new Blob([lines.join('\n')+'\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='signbridge-transcript.txt';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('clearBtn').onclick=()=>{log.replaceChildren();caption.textContent='Tap a phrase, or sign to the camera.'};
+// 2026-12-26 21:00: keyboard phrases + caption size (local only, no upload).
+const phraseBtns=[...document.querySelectorAll('[data-phrase]')];
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n=parseInt(e.key,10);if(n>=1&&n<=phraseBtns.length)phraseBtns[n-1].click()});
+let big=true;document.getElementById('sizeBtn').onclick=()=>{big=!big;caption.style.fontSize=big?'56px':'36px';const sb=document.getElementById('sizeBtn');sb.textContent='Caption size: '+(big?'large':'medium');sb.setAttribute('aria-pressed',String(big))};
+</script></body></html>
