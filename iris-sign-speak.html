@@ -7,6 +7,7 @@
 <fieldset class="note"><legend>Recognition mode</legend>
 <label><input type="radio" name="mode" id="modeMock" checked> Mock (in-page, no network)</label><br>
 <label><input type="radio" name="mode" id="modeBackend"> Backend mock (<code>POST /api/recognize</code>, same origin; start <code>python3 server.py</code> first)</label><br>
+<label><input type="radio" name="mode" id="modeWorker" disabled> Worker proxy (no key in browser; endpoint placeholder)</label><br>
 <label><input type="radio" name="mode" id="modeLive" disabled> Live Sign-Speak API (needs injected <code>config.js</code>)</label>
 </fieldset>
 <p class="note">Deaf customer signs to the camera; Sign-Speak turns ASL into text for staff. Staff types back; the reply shows as a large high-contrast caption. No API key is embedded in this page: live mode reads its endpoint and key from an injected <code>config.js</code> (see <code>config.example.js</code>) that is never committed.</p>
@@ -45,15 +46,21 @@ class BackendMockAdapter{async recognize(phrase){const r=await fetch('/api/recog
 const CFG=(typeof window!=='undefined'&&window.SIGNBRIDGE_CONFIG)||null;
 class LiveSignSpeakAdapter{constructor(cfg){this.cfg=cfg}async recognize(phrase){const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),this.cfg.timeoutMs||10000);let r;try{r=await fetch(this.cfg.apiBase+(this.cfg.recognizePath||'/recognize'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+this.cfg.apiKey},body:JSON.stringify({phrase}),signal:ctl.signal})}catch(e){if(e.name==='AbortError')throw new Error('live timeout after '+(this.cfg.timeoutMs||10000)+'ms');throw e}finally{clearTimeout(timer)}const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error((data.error||'live error')+' (HTTP '+r.status+')');return data.text||data.transcript||JSON.stringify(data)}}
 const localAdapter=new MockSignSpeakAdapter(),backendAdapter=new BackendMockAdapter();
+
+// 2026-12-29: Worker proxy adapter merged. Endpoint placeholder only, no key.
+const WORKER_ENDPOINT=(typeof window!=='undefined'&&window.SIGNBRIDGE_WORKER_ENDPOINT)||"";
+class WorkerAdapter{constructor(endpoint){this.endpoint=endpoint}async recognize(videoUrl){if(!this.endpoint)throw new Error("worker endpoint not configured");let r;try{r=await fetch(this.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'iris-v1',input:{type:'url',url:videoUrl}})})}catch(e){throw new Error('worker unreachable: '+e.message)}const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error((data.error||'worker error')+' (HTTP '+r.status+')');return data.text||data.transcript||JSON.stringify(data)}}
+const workerAdapter=WORKER_ENDPOINT?new WorkerAdapter(WORKER_ENDPOINT):null;
+if(workerAdapter)document.getElementById('modeWorker').disabled=false;
 const liveAdapter=(CFG&&CFG.apiBase&&CFG.apiKey)?new LiveSignSpeakAdapter(CFG):null;
 const banner=document.getElementById('modeBanner');
-function currentMode(){if(document.getElementById('modeLive').checked)return'live';if(document.getElementById('modeBackend').checked)return'backend';return'mock'}
-function refreshBanner(){const m=currentMode();banner.textContent=m==='live'?'Mode: LIVE — calling the real Sign-Speak API via injected config.':m==='backend'?'Mode: BACKEND MOCK — same-origin /api/recognize, no real Sign-Speak API is called.':'Mode: MOCK (local) — no real Sign-Speak API is called.'}
+function currentMode(){if(document.getElementById('modeWorker').checked)return'worker';if(document.getElementById('modeLive').checked)return'live';if(document.getElementById('modeBackend').checked)return'backend';return'mock'}
+function refreshBanner(){const m=currentMode();banner.textContent=m==='worker'?'Mode: WORKER — calling Sign-Speak via server-side proxy, no key in browser.':m==='live'?'Mode: LIVE — calling the real Sign-Speak API via injected config.':m==='backend'?'Mode: BACKEND MOCK — same-origin /api/recognize, no real Sign-Speak API is called.':'Mode: MOCK (local) — no real Sign-Speak API is called.'}
 if(liveAdapter){document.getElementById('modeLive').disabled=false;if(CFG.mode==='live')document.getElementById('modeLive').checked=true}
 document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',refreshBanner));refreshBanner();
 const caption=document.getElementById('caption'),log=document.getElementById('log');
 function show(text,who){caption.textContent=text;const li=document.createElement('li');const ts=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});li.textContent='['+ts+'] '+who+': '+text;log.appendChild(li)}
-document.querySelectorAll('[data-phrase]').forEach(b=>b.onclick=async()=>{const m=currentMode();const adapter=m==='live'?liveAdapter:m==='backend'?backendAdapter:localAdapter;const label=m==='live'?', live API':m==='backend'?', backend mock':', local mock';try{show(await adapter.recognize(b.dataset.phrase),'Customer (ASL→text'+label+')')}catch(e){show(m+' mode unavailable ('+e.message+') — showing phrase from local mock instead.','System');show(await localAdapter.recognize(b.dataset.phrase),'Customer (ASL→text, local mock)')}});
+document.querySelectorAll('[data-phrase]').forEach(b=>b.onclick=async()=>{const m=currentMode();const adapter=m==='worker'?workerAdapter:m==='live'?liveAdapter:m==='backend'?backendAdapter:localAdapter;const label=m==='live'?', live API':m==='backend'?', backend mock':', local mock';try{show(await adapter.recognize(b.dataset.phrase),'Customer (ASL→text'+label+')')}catch(e){show(m+' mode unavailable ('+e.message+') — showing phrase from local mock instead.','System');show(await localAdapter.recognize(b.dataset.phrase),'Customer (ASL→text, local mock)')}});
 document.getElementById('show').onclick=()=>{const v=document.getElementById('reply').value.trim();if(v)show(v,'Staff')};
 document.getElementById('reply').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('show').click()});
 let camStream=null;document.getElementById('camBtn').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:true});camStream=s;document.getElementById('cam').srcObject=s;document.getElementById('camStopBtn').disabled=false;show('Camera on. Signing recognition is mocked in this local build.','System')}catch(e){show('Camera unavailable — phrase buttons still work.','System')}};
