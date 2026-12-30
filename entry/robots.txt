@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bjerk887-gif.github.io/bobjerk-tools/entry/sitemap.xml
